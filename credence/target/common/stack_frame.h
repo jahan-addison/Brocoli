@@ -13,7 +13,7 @@
 
 #pragma once
 
-#include <credence/ir/binder.h>
+#include <credence/ir/frame.h>
 #include <credence/object/table.h>
 #include <memory>
 #include <string>

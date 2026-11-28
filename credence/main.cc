@@ -12,7 +12,7 @@
  ****************************************************************************/
 
 #include <credence/error.h>                   // for Credence_Exception
-#include <credence/ir/binder.h>               // for emit
+#include <credence/ir/generator.h>            // for emit
 #include <credence/ir/temporary.h>            // for queue_dump_stream
 #include <credence/language/ast_lowering.h>   // for hir_dump_stream
 #include <credence/language/hir/analyzer.h>   // for Analyzer

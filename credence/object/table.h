@@ -34,9 +34,9 @@
  *
  * The vectors, unions, functions, and stack frames of a program, as
  * queryable lvalues and rvalues. hir::Analyzer defines each function,
- * vector, and global, ir::Binder defines the labels and locals of each frame
- * and binds the IR to them, and each backend allocates and addresses memory
- * from it, where the record of each function's frame is in frame.h.
+ * vector, and global, ir::Frame_Visitor defines the labels and locals of each
+ * frame and binds the IR to them, and each backend allocates and addresses
+ * memory from it, where the record of each function's frame is in frame.h.
  *
  *   union value_t { integer 0, pair (0, 0) };
  *

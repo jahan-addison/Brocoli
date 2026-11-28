@@ -19,7 +19,7 @@
 #include "memory.h"                          // for Memory_Accessor, Addres...
 #include "stack.h"                           // for Stack
 #include <credence/error.h>                  // for credence_assert
-#include <credence/ir/binder.h>              // for make_binder, Binder
+#include <credence/ir/generator.h>           // for make_program, emit
 #include <credence/ir/ita.h>                 // for make_ita_instructions
 #include <credence/object/table.h>           // for Object, Label, RValue
 #include <credence/symbol.h>                 // for Symbol_Table
@@ -121,10 +121,10 @@ void emit(std::ostream& os,
     util::AST_Node const& ast,
     bool no_stdlib)
 {
-    auto binder = ir::make_binder(symbols, ast);
+    auto program = ir::make_program(symbols, ast);
     auto stack = std::make_shared<assembly::Stack>();
     auto accessor = std::make_shared<memory::Memory_Accessor>(
-        binder->get_objects(), binder->get_instructions(), stack);
+        program.objects, program.instructions, stack);
     auto emitter = Assembly_Emitter{ accessor };
     emitter.text_.test_no_stdlib = no_stdlib;
     emitter.emit(os);

@@ -217,7 +217,7 @@ flowchart LR
         direction LR
         D(ITA)
         O(Object table)
-        BI(ir::Binder)
+        BI(ir::Frame_Visitor)
     end
     subgraph Backend [" "]
         direction LR
@@ -253,7 +253,7 @@ flowchart LR
 | [`Symbol_Builder`](/credence/language/symbol_builder.h) | AST | Symbols |
 | [`hir::Analyzer`](/credence/language/hir/analyzer.h) | AST, symbols | [Object table](/credence/object/README.md) |
 | [ITA](/credence/ir/ita.h) | AST, symbols | IR |
-| [`ir::Binder`](/credence/ir/binder.h) | IR, object table | Bound object table |
+| [`ir::Frame_Visitor`](/credence/ir/frame.h) | IR, object table | The frame of each function |
 | Backends | IR, object table | Assembly |
 
 ### Targets

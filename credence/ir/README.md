@@ -12,7 +12,10 @@ The `ITA` in [`ita.cc`](/credence/ir/ita.cc) translates the program's definition
 * [`statement.h`](/credence/ir/statement.h) - the `Statement_Builder`, the statements of a function body
 * [`ita.h`](/credence/ir/ita.h) - the `ITA`, the definitions of a program and each function
 * [`temporary.h`](/credence/ir/temporary.h) - the expressions, from queue to quadruples
-* [`binder.h`](/credence/ir/binder.h) - the `Binder`, the IR bound to the object table
+* [`visitor.h`](/credence/ir/visitor.h) - the `IR_Visitor`, a hook for each instruction
+* [`frame.h`](/credence/ir/frame.h) - the `Frame_Visitor`, each function's frame in the object table
+* [`inserter.h`](/credence/ir/inserter.h) - the `Assignment_Inserter`, the typed value of each assignment
+* [`generator.h`](/credence/ir/generator.h) - `make_program`, a program's object table and instructions
 
 ## Instructions
 
@@ -94,9 +97,9 @@ _L4:
 ```
 
 
-## Binder
+## Frame Visitor
 
-The `Binder` binds the IR to the [object table](/credence/object/README.md) built by [semantic analysis](/credence/language/README.md#semantic-analysis) - the labels and locals of each frame, temporaries, call parameters, return values, and the addresses of functions and labels. Type checking and out-of-range boundary checks are done before the IR is constructed, so the `Binder` raises no compile errors of its own. Each string, float, and double literal is recorded for the data section, including the operands of a binary expression and the value of a `RET`. The result provides a base for generating type- and size-safe platform-specific machine code.
+The `Frame_Visitor` visits the IR and records each function's frame in the [object table](/credence/object/README.md) built by [semantic analysis](/credence/language/README.md#semantic-analysis) - its labels, locals, call arguments, return value, and the addresses of functions and labels. Its `Assignment_Inserter` inserts the typed value of each assignment, to a local, a temporary, a pointer, or a vector element. Type checking and out-of-range boundary checks are done before the IR is constructed, so neither raises compile errors of its own. Each string, float, and double literal is recorded for the data section, including the operands of a binary expression and the value of a `RET`. The result provides a base for generating type- and size-safe platform-specific machine code.
 
 A `GOTO` directly after another `GOTO` is unreachable, and the ITA drops it when it constructs a function. A `RET` jumps to the end of its function, unless it's the last statement of the function body.
 

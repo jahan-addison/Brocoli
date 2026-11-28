@@ -12,7 +12,7 @@ flowchart LR
     C -->|hir/analyzer.cc| S(Semantic analysis)
     H --> S
     S -.->|rvalue| E
-    S -->|Object_Table| T(ir::Binder)
+    S -->|Object_Table| T(ir::Frame_Visitor)
     C -->|ir/ita.cc| D(ITA)
     H --> D
     D --> G(IR instruction)

@@ -11,189 +11,26 @@
  * for the full text of these licenses.
  ****************************************************************************/
 
-#include <credence/ir/binder.h>
+#include <credence/ir/inserter.h>
 
-#include <algorithm>               // for find_if
-#include <credence/error.h>        // for credence_assert
-#include <credence/ir/ita.h>       // for Instruction, Quadruple, emit
-#include <credence/object/table.h> // for Object, Function, LValue
+#include <algorithm>                 // for find_if
+#include <credence/error.h>          // for credence_assert
+#include <credence/ir/instruction.h> // for Quadruple, get_rvalue_from_mov_qaudruple
+#include <credence/object/table.h> // for Object_Table, Function, LValue
 #include <credence/symbol.h>       // for Symbol_Table
 #include <credence/types.h>        // for get_typed_rvalue_from_string
-#include <credence/util.h>         // for contains, AST_Node, str_trim_ws
-#include <deque>                   // for deque
+#include <credence/util.h>         // for contains, str_trim_ws
 #include <easyjson.h>              // for JSON
 #include <fmt/format.h>            // for format
-#include <iterator>                // for next
-#include <map>                     // for operator!=
-#include <matchit.h>               // for pattern, PatternHelper, Patt...
-#include <string>                  // for basic_string, char_traits
+#include <matchit.h>               // for pattern, PatternHelper, match
+#include <string>                  // for basic_string, string
 #include <string_view>             // for basic_string_view, string_view
-#include <tuple>                   // for get, tuple, operator==
-#include <utility>                 // for pair, get, move
+#include <tuple>                   // for get
+#include <utility>                 // for pair
 
-/****************************************************************************
- * Binder
- *
- * Binds a program's ITA instructions to the object table built by
- * the semantic analysis pass in hir/analyzer.h. A visitor pattern on ITA
- * instructions that stores function frame addresses, label addresses,
- * temporaries, call parameters, and the storage of each local for backend
- * passes. Type checking is done on the HIR, before the IR is constructed.
- *
- *  Example table construction:
- *
- *  main() {
- *    auto x,
- *    auto arr[3];
- *    x = 10;
- *    arr[0] = x;
- *  }
- *
- *  Builds Object table:
- *    functions["main"] -> { locals: {x: (10:int:4)} }
- *    vectors["arr"]    -> { size: 3, data: {"0": (10:int:4)} }
- *
- ****************************************************************************/
-
-namespace credence {
-
-namespace ir {
+namespace credence::ir {
 
 namespace m = matchit;
-
-namespace {
-
-/**
- * @brief Check if an rvalue is one literal as a typed rvalue
- *
- * A binary expression of two literals is also in parentheses, so a literal's
- * opening parenthesis must close at its end. A parenthesis or space in a string
- * literal is part of the string.
- *
- *  Examples:
- *
- *    is_single_typed_rvalue("(\"m is %d\":string:7)")   // true
- *    is_single_typed_rvalue("(2:int:4) + (3:int:4)")    // false
- */
-bool is_single_typed_rvalue(RValue const& rvalue)
-{
-    if (!type::is_typed_rvalue(rvalue))
-        return false;
-    bool quoted{ false };
-    int depth{ 0 };
-    for (std::size_t i = 0; i < rvalue.size(); i++) {
-        if (rvalue[i] == '"' and (i == 0 or rvalue[i - 1] != '\\'))
-            quoted = not quoted;
-        else if (quoted)
-            continue;
-        else if (rvalue[i] == '(')
-            depth++;
-        else if (rvalue[i] == ')' and --depth == 0 and i + 1 != rvalue.size())
-            return false;
-    }
-    return true;
-}
-
-} // namespace
-
-/**
- * @brief IR Emitter factory
- *
- * Emit the ita instructions of a program bound to its object table
- */
-void emit(std::ostream& os,
-    util::AST_Node const& symbols,
-    util::AST_Node const& ast)
-{
-    auto binder = make_binder(symbols, ast);
-    detail::emit(os, *binder->get_instructions());
-}
-
-/**
- * @brief Bind each IR instruction to the object table
- */
-void Binder::bind()
-{
-    for (instruction_index = 0; instruction_index < instructions_->size();
-        instruction_index++) {
-        auto instruction = instructions_->at(instruction_index);
-        m::match(std::get<Instruction>(instruction))(
-            m::pattern | Instruction::FUNC_START =
-                [&] {
-                    from_func_start_ita_instruction(
-                        std::get<1>(instructions_->at(instruction_index - 1)));
-                },
-            m::pattern | Instruction::FUNC_END =
-                [&] { from_func_end_ita_instruction(); },
-            m::pattern | Instruction::GLOBL =
-                [&] { from_globl_ita_instruction(std::get<1>(instruction)); },
-            m::pattern | Instruction::LOCL =
-                [&] { from_locl_ita_instruction(instruction); },
-            m::pattern | Instruction::RETURN =
-                [&] { from_return_instruction(instruction); },
-            m::pattern |
-                Instruction::PUSH = [&] { from_push_instruction(instruction); },
-            m::pattern |
-                Instruction::POP = [&] { from_pop_instruction(instruction); },
-            m::pattern | Instruction::MOV =
-                [&] { from_mov_ita_instruction(instruction); },
-            m::pattern | Instruction::LABEL =
-                [&] { from_label_ita_instruction(instruction); });
-    }
-}
-
-/**
- * @brief Construct table entry from locl (auto) instruction
- */
-void Binder::from_locl_ita_instruction(Quadruple const& instruction)
-{
-    auto label = std::get<1>(instruction);
-    auto& frame = get_stack_frame();
-    if (label.starts_with('*'))
-        frame.locals.set_symbol_by_name(label.substr(1), "NULL");
-    else
-        frame.locals.set_symbol_by_name(label, type::NULL_RVALUE_LITERAL);
-}
-
-/**
- * @brief Set return rvalue on the current stack frame in the table
- *
- * The last return statement of a function is its return value for callers
- */
-void Binder::from_return_instruction(Quadruple const& instruction)
-{
-    auto return_rvalue = util::str_trim_ws(std::get<1>(instruction));
-    auto& frame = get_stack_frame();
-    // a returned literal, such as a string, is a data section literal
-    if (is_single_typed_rvalue(return_rvalue))
-        objects_->data().insert(
-            type::get_typed_rvalue_from_string(return_rvalue));
-    objects_->set_stack_frame_return_value(return_rvalue, frame, stack);
-}
-
-/**
- * @brief Construct table entry from globl (extrn) instruction
- */
-void Binder::from_globl_ita_instruction(Label const& label)
-{
-    auto& frame = get_stack_frame();
-    frame.locals.set_symbol_by_name(label, type::NULL_RVALUE_LITERAL);
-}
-
-/**
- * @brief add label and label instruction address entry from LABEL
- * instruction
- */
-void Binder::from_label_ita_instruction(Quadruple const& instruction)
-{
-    Label label = std::get<1>(instruction);
-    if (is_stack_frame()) {
-        auto& frame = get_stack_frame();
-        frame.labels.emplace(label);
-        label_addresses[frame_symbol_].set_symbol_by_name(
-            label, instruction_index);
-    }
-}
 
 /**
  * @brief Deconstruct assignment instructions into each
@@ -206,7 +43,7 @@ void Binder::from_label_ita_instruction(Quadruple const& instruction)
  *  Then assign symbols to the table and allocate them as a local on the
  *  frame stack
  */
-void Binder::from_mov_ita_instruction(Quadruple const& instruction)
+void Assignment_Inserter::insert(Quadruple const& instruction)
 {
     LValue lhs = std::get<1>(instruction);
     auto rvalue = get_rvalue_from_mov_qaudruple(instruction);
@@ -268,14 +105,15 @@ void Binder::from_mov_ita_instruction(Quadruple const& instruction)
  *     m = array[2];
  *     k = &array[2];
  */
-void Binder::from_pointer_or_vector_assignment(LValue const& lvalue,
+void Assignment_Inserter::from_pointer_or_vector_assignment(
+    LValue const& lvalue,
     RValue const& rvalue)
 {
     auto& locals = get_stack_frame().locals;
 
     // the right-hand-side is a vector offset, `m = v[2];` or `k = &v[2];`
     if (util::contains(rvalue, "[")) {
-        bind_pointer_or_vector_lvalue(lvalue, rvalue);
+        insert_pointer_or_vector_lvalue(lvalue, rvalue);
         return;
     }
     // the left-hand-side is a vector offset, `v[2] = m;`
@@ -300,33 +138,33 @@ void Binder::from_pointer_or_vector_assignment(LValue const& lvalue,
             lvalue, type::get_unary_rvalue_reference(rvalue));
         return;
     }
-    bind_pointer_or_vector_lvalue(lvalue, rvalue);
+    insert_pointer_or_vector_lvalue(lvalue, rvalue);
 }
 
 /**
  * @brief Bind pointers and vectors, or scalers and dereferenced pointers
  */
-void Binder::bind_pointer_or_vector_lvalue(LValue const& lvalue,
+void Assignment_Inserter::insert_pointer_or_vector_lvalue(LValue const& lvalue,
     RValue const& rvalue)
 {
     auto& locals = get_stack_frame().locals;
     if (is_trivial_vector_assignment(lvalue, rvalue)) {
-        bind_trivial_vector(lvalue, rvalue);
+        insert_trivial_vector(lvalue, rvalue);
         return;
     }
     if ((object::is_pointer(lvalue, get_stack_frame()) or
             object::is_pointer(rvalue, get_stack_frame())) and
         not type::is_dereference_expression(rvalue)) {
-        bind_pointer(lvalue, rvalue);
+        insert_pointer(lvalue, rvalue);
         return;
     }
     if (type::is_dereference_expression(lvalue) or
         type::is_dereference_expression(rvalue)) {
-        bind_dereference(lvalue, rvalue);
+        insert_dereference(lvalue, rvalue);
         return;
     }
     if (objects_->is_vector(lvalue) or objects_->is_vector(rvalue)) {
-        bind_vector(lvalue, rvalue);
+        insert_vector(lvalue, rvalue);
         return;
     }
     locals.set_symbol_by_name(lvalue, rvalue);
@@ -337,7 +175,8 @@ void Binder::bind_pointer_or_vector_lvalue(LValue const& lvalue,
  *
  * A pointer increment or decrement, `p++`, keeps the address it points to
  */
-void Binder::bind_pointer(LValue const& lvalue, RValue const& rvalue)
+void Assignment_Inserter::insert_pointer(LValue const& lvalue,
+    RValue const& rvalue)
 {
     auto& frame = get_stack_frame();
     auto& locals = frame.locals;
@@ -373,7 +212,8 @@ void Binder::bind_pointer(LValue const& lvalue, RValue const& rvalue)
 /**
  * @brief Bind trivial vectors, or vectors with one element
  */
-void Binder::bind_trivial_vector(LValue const& lvalue, RValue const& rvalue)
+void Assignment_Inserter::insert_trivial_vector(LValue const& lvalue,
+    RValue const& rvalue)
 {
     auto vector_contains = [&](LValue const& label) {
         return objects_->vector_contains(label);
@@ -406,7 +246,8 @@ void Binder::bind_trivial_vector(LValue const& lvalue, RValue const& rvalue)
 /**
  * @brief Bind an assignment from a vector to an lvalue or vice-versa
  */
-void Binder::bind_vector(LValue const& lvalue, RValue const& rvalue)
+void Assignment_Inserter::insert_vector(LValue const& lvalue,
+    RValue const& rvalue)
 {
     auto& frame = get_stack_frame();
     auto& locals = frame.locals;
@@ -478,7 +319,8 @@ void Binder::bind_vector(LValue const& lvalue, RValue const& rvalue)
  * An assignment through a pointer, `*k = m`, binds the pointer to the
  * right-hand-side
  */
-void Binder::bind_dereference(LValue const& lvalue, RValue const& rvalue)
+void Assignment_Inserter::insert_dereference(LValue const& lvalue,
+    RValue const& rvalue)
 {
     auto& frame = get_stack_frame();
     auto lhs_lvalue = type::get_unary_rvalue_reference(lvalue);
@@ -494,7 +336,8 @@ void Binder::bind_dereference(LValue const& lvalue, RValue const& rvalue)
 /**
  * @brief Either lhs or rhs are trivial vector assignments
  */
-bool Binder::is_trivial_vector_assignment(LValue const& lhs, LValue const& rhs)
+bool Assignment_Inserter::is_trivial_vector_assignment(LValue const& lhs,
+    LValue const& rhs)
 {
     return (objects_->vector_contains(lhs) and
                objects_->get_vector(lhs).data.size() == 1) or
@@ -503,55 +346,10 @@ bool Binder::is_trivial_vector_assignment(LValue const& lhs, LValue const& rhs)
 }
 
 /**
- * @brief Set function definition label as current frame stack,
- *  Set instruction address location on the frame
- */
-void Binder::from_func_start_ita_instruction(Label const& label)
-{
-    Label human_label = type::get_label_as_human_readable(label);
-    address_table.set_symbol_by_name(label, instruction_index - 1);
-    auto& frame = objects_->get_stack_frame(human_label);
-    frame.address_location[0] = instruction_index + 1;
-    frame_symbol_ = human_label;
-}
-
-/**
- * @brief End of function, reset stack frame
- */
-void Binder::from_func_end_ita_instruction()
-{
-    if (is_stack_frame())
-        get_stack_frame().address_location[1] = instruction_index - 1;
-
-    frame_symbol_.clear();
-}
-
-/**
- * @brief Push an RValue operand to the symbolic frame stack
- */
-void Binder::from_push_instruction(Quadruple const& instruction)
-{
-    RValue operand = std::get<1>(instruction);
-    auto& frame = get_stack_frame();
-    if (is_stack_frame()) {
-        stack.emplace_back(frame.temporary.at(operand));
-    }
-}
-
-/**
- * @brief Pop off the top of the symbolic frame stack based on operand size
- */
-void Binder::from_pop_instruction(Quadruple const& instruction)
-{
-    auto operand = std::stoul(std::get<1>(instruction));
-    auto pop_size = operand / sizeof(void*);
-    credence_assert(pop_size <= stack.size());
-}
-
-/**
  * @brief Parse the unary rvalue types into their operator and lvalue
  */
-type::Typed_RValue Binder::from_rvalue_unary_expression(LValue const& lvalue,
+type::Typed_RValue Assignment_Inserter::from_rvalue_unary_expression(
+    LValue const& lvalue,
     RValue const& rvalue,
     std::string_view unary_operator)
 {
@@ -589,7 +387,8 @@ type::Typed_RValue Binder::from_rvalue_unary_expression(LValue const& lvalue,
 /**
  * @brief Reassign table entry for a temporary lvalue assignment
  */
-void Binder::from_temporary_reassignment(LValue const& lhs, LValue const& rhs)
+void Assignment_Inserter::from_temporary_reassignment(LValue const& lhs,
+    LValue const& rhs)
 {
     auto& frame = get_stack_frame();
     auto& locals = get_stack_frame().locals;
@@ -626,7 +425,8 @@ void Binder::from_temporary_reassignment(LValue const& lhs, LValue const& rhs)
 /**
  * @brief Construct table entry for a temporary lvalue assignment
  */
-void Binder::from_temporary_assignment(LValue const& lhs, LValue const& rhs)
+void Assignment_Inserter::from_temporary_assignment(LValue const& lhs,
+    LValue const& rhs)
 {
     auto& frame = get_stack_frame();
     frame.temporary[lhs] = rhs;
@@ -649,7 +449,8 @@ void Binder::from_temporary_assignment(LValue const& lhs, LValue const& rhs)
  *
  * A parameter has no storage in the table, so its value is a word
  */
-void Binder::from_scaler_symbol_assignment(LValue const& lhs, LValue const& rhs)
+void Assignment_Inserter::from_scaler_symbol_assignment(LValue const& lhs,
+    LValue const& rhs)
 {
     auto& frame = get_stack_frame();
     auto& locals = frame.locals;
@@ -665,7 +466,8 @@ void Binder::from_scaler_symbol_assignment(LValue const& lhs, LValue const& rhs)
  * Parse numeric ITA unary expressions, where the rvalue may
  * be from the temporary stack or the local frame stack
  */
-type::Typed_RValue Binder::from_integral_unary_expression(RValue const& lvalue)
+type::Typed_RValue Assignment_Inserter::from_integral_unary_expression(
+    RValue const& lvalue)
 {
     auto& frame = get_stack_frame();
     auto& locals = frame.locals;
@@ -693,27 +495,9 @@ type::Typed_RValue Binder::from_integral_unary_expression(RValue const& lvalue)
 /**
  * @brief Get the current function's stack frame
  */
-object::Function& Binder::get_stack_frame()
+object::Function& Assignment_Inserter::get_stack_frame()
 {
     return objects_->get_stack_frame(frame_symbol_);
 }
 
-/**
- * @brief Search the ir instructions in a stack frame for a call instruction
- */
-bool stack_frame_contains_call_instruction(object::Function const& frame,
-    Instructions const& instructions)
-{
-    auto begin = std::next(instructions.begin(),
-        static_cast<std::ptrdiff_t>(frame.address_location[0]));
-    auto end = std::next(instructions.begin(),
-        static_cast<std::ptrdiff_t>(frame.address_location[1]));
-    auto search = std::ranges::find_if(begin, end, [&](Quadruple const& quad) {
-        return std::get<0>(quad) == Instruction::CALL;
-    });
-    return search != end;
-}
-
-} // namespace ir
-
-} // namespace credence
+} // namespace credence::ir

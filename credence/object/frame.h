@@ -74,8 +74,8 @@ constexpr bool is_vector_lvalue(LValue const& lvalue)
  * HIR and then bound by the IR for the backends to read
  *
  * Note: the state a stage keeps for itself is in a side table of that stage
- * keyed by the function, such as the label addresses of ir::Binder or the
- * pointer slots of each backend's stack, so the record only holds what more
+ * keyed by the function, such as the label addresses of ir::Frame_Visitor or
+ * the pointer slots of each backend's stack, so the record only holds what more
  * than one stage reads
  */
 class Function
