@@ -15,6 +15,7 @@
 
 #include <credence/language/hir/hir.h> // for Data_Kind
 #include <credence/util.h>             // for AST_Node
+#include <easyjson.h>                  // for JSON
 #include <iosfwd>                      // for ostream
 #include <string>                      // for string
 
@@ -49,6 +50,15 @@
  ****************************************************************************/
 
 namespace credence::language {
+
+/**
+ * @brief Check if a value of the AST is a node, an object with a `node` key
+ */
+constexpr bool is_ast_node(util::AST_Node const& value)
+{
+    return value.JSON_type() == util::AST_Node::Class::Object and
+           value.has_key("node");
+}
 
 /**
  * @brief Print an AST node and its children as a tree

@@ -42,14 +42,6 @@ using Node = util::AST_Node;
 using Kind = hir::Data_Kind::Kind;
 
 /**
- * @brief Check if a value of the AST is a node, an object with a `node` key
- */
-bool is_ast_node(Node const& value)
-{
-    return value.JSON_type() == Node::Class::Object and value.has_key("node");
-}
-
-/**
  * @brief Get a scalar of the AST as text, where an operator list, `["="]`,
  * is its operators
  *
