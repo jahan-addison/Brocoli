@@ -33,7 +33,7 @@ Check out the test suites in `test/x86_64/generator.cc` and `test/arm64/generato
 ## Inserter
 #### Deconstruction of algebraic types like unary, relational, bitwise operands to compose machine code of expressions
 ## Visitor
-#### Pure virtual [IR instruction](/credence/ir/README.md) visitor base for each platform
+#### Each platform's visitor of the [IR instructions](/credence/ir/README.md), on [`ir::IR_Visitor`](/credence/ir/visitor.h)
 ## Assembly
 #### Raw ISA mnemonics types, registers, operand storage helpers with string overloading
 ## Memory

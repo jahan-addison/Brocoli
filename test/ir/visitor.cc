@@ -1,9 +1,9 @@
 #include <doctest/doctest.h> // for ResultBuilder, REQUIRE, TestCase
 
 #include <array>                   // for array
-#include <credence/ir/frame.h>     // for Frame_Visitor
 #include <credence/ir/generator.h> // for make_program, emit
 #include <credence/ir/ita.h>       // for Instruction, Quadruple, emit_to, emit
+#include <credence/ir/visitor.h>   // for Frame_Visitor
 #include <credence/language/hir/analyzer.h> // for Analyzer
 #include <credence/map.h>                   // for Ordered_Map
 #include <credence/object/table.h>          // for Object, Function, Vector
@@ -57,7 +57,7 @@ struct Frame_Fixture
     using NULL_symbols = std::deque<std::string>;
     using Node = credence::util::AST_Node;
     const Node VECTOR_SYMBOLS =
-        credence::test::load_json_fixture("ir/frame/vector_symbols");
+        credence::test::load_json_fixture("ir/visitor/vector_symbols");
     inline auto make_node() { return credence::util::AST::object(); }
     static inline credence::ir::Frame_Visitor make_frames(Node const& symbols)
     {
@@ -118,7 +118,7 @@ TEST_CASE_FIXTURE(Frame_Fixture, "from_locl_ita")
 TEST_CASE_FIXTURE(Frame_Fixture, "build_vector_definitions_from_globals")
 {
     auto ast = credence::test::load_json_fixture(
-        "ir/frame/vector_definitions_from_globals");
+        "ir/visitor/vector_definitions_from_globals");
     auto frames = make_frames_with_global_symbols(ast, VECTOR_SYMBOLS);
     auto table = frames.get_objects();
     auto& locals = table->get_stack_frame("main").locals;
@@ -140,14 +140,11 @@ TEST_CASE_FIXTURE(Frame_Fixture, "from_label_ita")
     auto frames = make_frames_with_frame(make_node());
     auto table = frames.get_objects();
     auto& frame = frames.get_stack_frame();
-    frames.instruction_index = 5;
     auto test1 = credence::ir::Quadruple{
         credence::ir::Instruction::LABEL, "_L1", "", ""
     };
     REQUIRE_NOTHROW(frames.from_label_ita(test1));
     REQUIRE(frame.labels.contains("_L1"));
-    REQUIRE(frames.label_addresses.at(frames.inserter().frame_symbol_)
-                .addr_["_L1"] == 5UL);
 }
 
 TEST_CASE_FIXTURE(Frame_Fixture, "insert")
@@ -177,8 +174,6 @@ TEST_CASE_FIXTURE(Frame_Fixture, "insert")
             credence::type::Typed_RValue{ "10", "int", 4UL });
     REQUIRE(frame.locals.get_symbol_by_name("z") ==
             credence::type::Typed_RValue{ "10", "int", 4UL });
-    REQUIRE(
-        frames.inserter().allocations.at(frames.inserter().frame_symbol_) == 8);
 }
 
 TEST_CASE_FIXTURE(Frame_Fixture, "insert_vector")
@@ -201,7 +196,7 @@ TEST_CASE_FIXTURE(Frame_Fixture, "from_func_start_ita")
     frames.instruction_index = 10;
     frames.from_func_start_ita("__convert(x,y,z)");
     REQUIRE(&frames.get_stack_frame() == &table->get_stack_frame("convert"));
-    REQUIRE(frames.address_table.addr_["__convert(x,y,z)"] == 9UL);
+    REQUIRE(frames.get_stack_frame().address_location[0] == 11UL);
     REQUIRE(frames.get_stack_frame().address_location[0] == 11);
 }
 

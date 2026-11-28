@@ -321,12 +321,9 @@ struct Expression_Inserter
 };
 
 /**
- * @brief Translate a program's IR instructions in order
- *
- * Each IR instruction is passed to its visitor, and a function's stack frame is
- * set up at its `BeginFunc`
+ * @brief Translate a program's IR instructions in order, with the visitor
  */
-template<memory::Memory_Accessor_T Accessor, typename Visitor>
+template<memory::Memory_Accessor_T Accessor>
 class Instruction_Inserter
 {
   public:
@@ -338,10 +335,6 @@ class Instruction_Inserter
 
     virtual void from_ir_instructions(
         ir::Instructions const& ir_instructions) = 0;
-    virtual void setup_stack_frame_in_function(
-        ir::Instructions const& ir_instructions,
-        Visitor& visitor,
-        std::size_t index) = 0;
 
   public:
     memory::Memory_Access<Accessor> accessor_;

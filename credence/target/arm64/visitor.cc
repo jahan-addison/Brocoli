@@ -93,6 +93,26 @@ namespace credence::target::arm64 {
 namespace m = matchit;
 
 /**
+ * @brief Set the IR index of the instruction under visit, and hold the
+ * temporary held before it
+ */
+void IR_Instruction_Visitor::before_instruction()
+{
+    accessor_->ir().set_ir_iterator_index(instruction_index);
+    held_ = accessor_->state().get_held_temporary();
+}
+
+/**
+ * @brief Release a temporary held in the accumulator after the instruction
+ * that follows it
+ */
+void IR_Instruction_Visitor::after_instruction()
+{
+    if (accessor_->state().get_held_temporary() == held_)
+        accessor_->state().release_held_temporary();
+}
+
+/**
  * @brief IR Instruction Instruction::FUNC_START
  *
  * The frame record, x29 and x30, is stored at the bottom of the frame by a
@@ -112,8 +132,9 @@ namespace m = matchit;
  *    str w0, [sp, #20]
  *    mov x19, x1
  */
-void IR_Instruction_Visitor::from_func_start_ita(Label const& name)
+void IR_Instruction_Visitor::from_func_start_ita(Label const& label)
 {
+    auto name = type::get_label_as_human_readable(label);
     auto instruction_accessor = accessor_->instructions();
     auto& instructions = instruction_accessor->get_instructions();
     auto& table = accessor_->ir().get_table();
@@ -185,22 +206,12 @@ void IR_Instruction_Visitor::from_func_start_ita(Label const& name)
  * The function's frame size is recorded for its prologue and epilogue, and the
  * registers and stack are reset for the next function
  */
-void IR_Instruction_Visitor::from_func_end_ita()
+void IR_Instruction_Visitor::from_func_end_ita(
+    [[maybe_unused]] ir::Quadruple const& inst)
 {
     accessor_->registers().reset_available_registers();
     accessor_->stack()->set_stack_frame_allocation_size(stack_frame_.symbol);
     accessor_->stack()->clear();
-}
-
-/**
- * @brief IR Instruction Instruction::CMP
- *
- * A comparison is a temporary, `_t3 = CMP x`, and the JMP_E that follows it
- * makes the comparison, so there is no CMP instruction to translate
- */
-void IR_Instruction_Visitor::from_cmp_ita(
-    [[maybe_unused]] ir::Quadruple const& inst)
-{
 }
 
 /**
@@ -326,7 +337,7 @@ bool IR_Instruction_Visitor::is_temporary_used_after_next_instruction(
                        temporary;
             });
     };
-    for (auto index = iterator_index_ + 2; index < ir_instructions.size();
+    for (auto index = instruction_index + 2; index < ir_instructions.size();
         index++) {
         auto const& inst = ir_instructions.at(index);
         if (std::get<0>(inst) == ir::Instruction::FUNC_END)
@@ -487,7 +498,8 @@ void IR_Instruction_Visitor::from_return_ita(ir::Quadruple const& inst)
  *    mov x16, #1
  *    svc #0x80
  */
-void IR_Instruction_Visitor::from_leave_ita()
+void IR_Instruction_Visitor::from_leave_ita(
+    [[maybe_unused]] ir::Quadruple const& inst)
 {
     auto instruction_accessor = accessor_->instructions();
     auto& instructions = instruction_accessor->get_instructions();
@@ -531,7 +543,8 @@ void IR_Instruction_Visitor::from_label_ita(ir::Quadruple const& inst)
  * The call's arguments are in registers, so the argument stack and slots are
  * cleared and nothing is emitted
  */
-void IR_Instruction_Visitor::from_pop_ita()
+void IR_Instruction_Visitor::from_pop_ita(
+    [[maybe_unused]] ir::Quadruple const& inst)
 {
     stack_frame_.size = 0;
     stack_frame_.argument_stack.clear();

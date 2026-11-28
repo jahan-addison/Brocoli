@@ -87,7 +87,6 @@ void Assignment_Inserter::insert(Quadruple const& instruction)
     credence_assert(rvalue_symbol != type::NULL_RVALUE_LITERAL);
 
     frame.locals.set_symbol_by_name(lhs, rvalue_symbol);
-    allocations[frame_symbol_] += rvalue_symbol.size;
 
     objects_->data().insert(rvalue_symbol);
 }

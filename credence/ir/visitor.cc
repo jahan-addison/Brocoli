@@ -11,7 +11,7 @@
  * for the full text of these licenses.
  ****************************************************************************/
 
-#include <credence/ir/frame.h>
+#include <credence/ir/visitor.h>
 
 #include <algorithm>                 // for find_if
 #include <credence/error.h>          // for credence_assert
@@ -33,7 +33,6 @@ namespace credence::ir {
 void Frame_Visitor::from_func_start_ita(Label const& label)
 {
     Label human_label = type::get_label_as_human_readable(label);
-    address_table.set_symbol_by_name(label, instruction_index - 1);
     auto& frame = objects_->get_stack_frame(human_label);
     frame.address_location[0] = instruction_index + 1;
     inserter_.set_stack_frame(human_label);
@@ -60,8 +59,6 @@ void Frame_Visitor::from_label_ita(Quadruple const& instruction)
     if (is_stack_frame()) {
         auto& frame = get_stack_frame();
         frame.labels.emplace(label);
-        label_addresses[inserter_.get_frame_symbol()].set_symbol_by_name(
-            label, instruction_index);
     }
 }
 

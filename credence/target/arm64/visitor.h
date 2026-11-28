@@ -13,12 +13,12 @@
 
 #pragma once
 
-#include "assembly.h"                       // for Instructions
-#include "credence/ir/ita.h"                // for Quadruple
-#include "memory.h"                         // for Memory_Access, Memory_Ac...
-#include <credence/object/table.h>          // for Label
-#include <credence/target/common/visitor.h> // for IR_Visitor
-#include <cstddef>                          // for size_t
+#include "assembly.h"              // for Instructions
+#include "credence/ir/ita.h"       // for Quadruple
+#include "memory.h"                // for Memory_Access, Memory_Ac...
+#include <credence/ir/visitor.h>   // for IR_Visitor
+#include <credence/object/table.h> // for Label
+#include <cstddef>                 // for size_t
 
 /****************************************************************************
  * ARM64 IR Visitor
@@ -71,9 +71,6 @@
 
 namespace credence::target::arm64 {
 
-using ARM64_IR_Visitor =
-    common::IR_Visitor<ir::Quadruple, assembly::Instructions>;
-
 /**
  * @brief The IR visitor of the ARM64 ISA
  *
@@ -81,7 +78,7 @@ using ARM64_IR_Visitor =
  * an inserter, and the accumulator holds the value of a temporary until the
  * next instruction, so a temporary used later is stored on the stack
  */
-class IR_Instruction_Visitor final : public ARM64_IR_Visitor
+class IR_Instruction_Visitor final : public ir::IR_Visitor
 {
   public:
     explicit IR_Instruction_Visitor(memory::Memory_Access& accessor)
@@ -92,12 +89,6 @@ class IR_Instruction_Visitor final : public ARM64_IR_Visitor
 
     using Instructions = assembly::Instructions;
 
-  public:
-    constexpr void set_iterator_index(std::size_t index)
-    {
-        iterator_index_ = index;
-    }
-
   private:
     bool is_temporary_used_after_next_instruction(LValue const& temporary);
     void insert_temporary_to_stack(LValue const& temporary, LValue const& slot);
@@ -105,14 +96,15 @@ class IR_Instruction_Visitor final : public ARM64_IR_Visitor
 
   public:
     void from_locl_ita(ir::Quadruple const& inst) override;
-    void from_pop_ita() override;
+    void from_pop_ita(ir::Quadruple const& inst) override;
     void from_push_ita(ir::Quadruple const& inst) override;
-    void from_func_start_ita(Label const& name) override;
-    void from_func_end_ita() override;
-    void from_cmp_ita(ir::Quadruple const& inst) override;
+    void from_func_start_ita(Label const& label) override;
+    void before_instruction() override;
+    void after_instruction() override;
+    void from_func_end_ita(ir::Quadruple const& inst) override;
     void from_mov_ita(ir::Quadruple const& inst) override;
     void from_return_ita(ir::Quadruple const& inst) override;
-    void from_leave_ita() override;
+    void from_leave_ita(ir::Quadruple const& inst) override;
     void from_label_ita(ir::Quadruple const& inst) override;
     void from_call_ita(ir::Quadruple const& inst) override;
     void from_if_ita(ir::Quadruple const& inst) override;
@@ -120,7 +112,8 @@ class IR_Instruction_Visitor final : public ARM64_IR_Visitor
     void from_goto_ita(ir::Quadruple const& inst) override;
 
   private:
-    std::size_t iterator_index_{ 0 };
+    // the held temporary before the instruction under visit
+    memory::detail::Instruction_State::Held_Temporary held_{};
 
   private:
     memory::Memory_Access accessor_;

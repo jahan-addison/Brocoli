@@ -141,96 +141,13 @@ assembly::Operand_Size get_operand_size_from_storage(Storage const& storage,
 }
 
 /**
- * @brief Set up a function's stack frame at `BeginFunc`
- *
- * The function's label is the instruction before `BeginFunc`. The kernel
- * passes `argc` at the top of the entry point's stack, followed by the `argv`
- * pointers, so `main` keeps that address in r15.
- *
- *  Example:
- *
- *    main(argc, argv) {
- *
- *  Becomes:
- *
- *    lea r15, [rsp]
- *    push rbp
- *    mov rbp, rsp
- */
-void Instruction_Inserter::setup_stack_frame_in_function(
-    ir::Instructions const& ir_instructions,
-    IR_Instruction_Visitor& visitor,
-    std::size_t index)
-{
-    auto stack_frame = accessor_->get_frame_in_memory();
-    auto symbol = std::get<1>(ir_instructions.at(index - 1));
-    auto name = type::get_label_as_human_readable(symbol);
-    stack_frame.set_stack_frame(name);
-    stack_frame.symbol = name;
-    if (name == "main") {
-        // setup argc, argv
-        auto argc_argv =
-            common::runtime::argc_argv_kernel_runtime_access(stack_frame);
-        if (argc_argv.first) {
-            auto& instructions = accessor_->instructions()->get_instructions();
-            auto argc_address = direct_immediate("[rsp]");
-            x8664_add_asm(instructions, lea, r15, argc_address);
-        }
-    }
-    visitor.from_func_start_ita(name);
-}
-
-/**
  * @brief Translate each IR instruction with the visitor
- *
- * A temporary held in the accumulator is released after the next instruction
  */
 void Instruction_Inserter::from_ir_instructions(
     ir::Instructions const& ir_instructions)
 {
     auto ir_visitor = IR_Instruction_Visitor{ accessor_ };
-    for (std::size_t index = 0; index < ir_instructions.size(); index++) {
-        auto inst = ir_instructions[index];
-        ir_visitor.set_iterator_index(index);
-        accessor_->ir().set_ir_iterator_index(index);
-        auto held = accessor_->state().get_held_temporary();
-        ir::Instruction ita_inst = std::get<0>(inst);
-        m::match(ita_inst)(
-            m::pattern | ir::Instruction::FUNC_START =
-                [&] {
-                    setup_stack_frame_in_function(
-                        ir_instructions, ir_visitor, index);
-                },
-            m::pattern | ir::Instruction::FUNC_END =
-                [&] { ir_visitor.from_func_end_ita(); },
-            m::pattern |
-                ir::Instruction::MOV = [&] { ir_visitor.from_mov_ita(inst); },
-            m::pattern |
-                ir::Instruction::PUSH = [&] { ir_visitor.from_push_ita(inst); },
-            m::pattern |
-                ir::Instruction::POP = [&] { ir_visitor.from_pop_ita(); },
-            m::pattern |
-                ir::Instruction::CALL = [&] { ir_visitor.from_call_ita(inst); },
-            m::pattern | ir::Instruction::JMP_E =
-                [&] { ir_visitor.from_jmp_e_ita(inst); },
-            m::pattern |
-                ir::Instruction::LOCL = [&] { ir_visitor.from_locl_ita(inst); },
-            m::pattern |
-                ir::Instruction::GOTO = [&] { ir_visitor.from_goto_ita(inst); },
-            m::pattern | ir::Instruction::RETURN =
-                [&] { ir_visitor.from_return_ita(inst); },
-            m::pattern |
-                ir::Instruction::LEAVE = [&] { ir_visitor.from_leave_ita(); },
-            m::pattern | ir::Instruction::LABEL =
-                [&] { ir_visitor.from_label_ita(inst); },
-            m::pattern |
-                ir::Instruction::IF = [&] { ir_visitor.from_if_ita(inst); }
-
-        );
-        // held until the next instruction
-        if (accessor_->state().get_held_temporary() == held)
-            accessor_->state().release_held_temporary();
-    }
+    ir_visitor.visit(ir_instructions);
 }
 
 /**

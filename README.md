@@ -253,7 +253,7 @@ flowchart LR
 | [`Symbol_Builder`](/credence/language/symbol_builder.h) | AST | Symbols |
 | [`hir::Analyzer`](/credence/language/hir/analyzer.h) | AST, symbols | [Object table](/credence/object/README.md) |
 | [ITA](/credence/ir/ita.h) | AST, symbols | IR |
-| [`ir::Frame_Visitor`](/credence/ir/frame.h) | IR, object table | The frame of each function |
+| [`ir::Frame_Visitor`](/credence/ir/visitor.h) | IR, object table | The frame of each function |
 | Backends | IR, object table | Assembly |
 
 ### Targets

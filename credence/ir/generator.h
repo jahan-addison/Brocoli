@@ -13,9 +13,9 @@
 
 #pragma once
 
-#include <credence/ir/frame.h>       // for Frame_Visitor, Instructions_PTR
-#include <credence/ir/instruction.h> // for emit
-#include <credence/ir/ita.h>         // for ITA
+#include <credence/ir/instruction.h>        // for emit
+#include <credence/ir/ita.h>                // for ITA
+#include <credence/ir/visitor.h>            // for Frame_Visitor
 #include <credence/language/hir/analyzer.h> // for Analyzer, Object_Table_PTR
 #include <credence/util.h>                  // for AST_Node
 #include <ostream>                          // for ostream

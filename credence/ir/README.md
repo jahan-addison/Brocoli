@@ -12,8 +12,7 @@ The `ITA` in [`ita.cc`](/credence/ir/ita.cc) translates the program's definition
 * [`statement.h`](/credence/ir/statement.h) - the `Statement_Builder`, the statements of a function body
 * [`ita.h`](/credence/ir/ita.h) - the `ITA`, the definitions of a program and each function
 * [`temporary.h`](/credence/ir/temporary.h) - the expressions, from queue to quadruples
-* [`visitor.h`](/credence/ir/visitor.h) - the `IR_Visitor`, a hook for each instruction
-* [`frame.h`](/credence/ir/frame.h) - the `Frame_Visitor`, each function's frame in the object table
+* [`visitor.h`](/credence/ir/visitor.h) - the `IR_Visitor`, a hook for each instruction that each backend implements, and the `Frame_Visitor`, each function's frame in the object table
 * [`inserter.h`](/credence/ir/inserter.h) - the `Assignment_Inserter`, the typed value of each assignment
 * [`generator.h`](/credence/ir/generator.h) - `make_program`, a program's object table and instructions
 

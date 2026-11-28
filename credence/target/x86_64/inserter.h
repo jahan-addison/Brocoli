@@ -133,8 +133,7 @@ using X8664_Unary_Operator_Inserter = target::common::assembly::
     Unary_Operator_Inserter<memory::Memory_Accessor, Register, Operand_Size>;
 
 using X8664_Instruction_Inserter =
-    target::common::assembly::Instruction_Inserter<memory::Memory_Accessor,
-        IR_Instruction_Visitor>;
+    target::common::assembly::Instruction_Inserter<memory::Memory_Accessor>;
 
 using X8664_Operand_Inserter =
     target::common::assembly::Operand_Inserter<memory::Memory_Accessor,
@@ -339,9 +338,6 @@ class Instruction_Inserter : public X8664_Instruction_Inserter
     {
     }
     void from_ir_instructions(ir::Instructions const& ir_instructions) override;
-    void setup_stack_frame_in_function(ir::Instructions const& ir_instructions,
-        IR_Instruction_Visitor& visitor,
-        std::size_t index) override;
 };
 
 /**

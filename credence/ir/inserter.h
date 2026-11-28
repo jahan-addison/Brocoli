@@ -15,7 +15,6 @@
 
 #include <credence/ir/instruction.h>        // for Quadruple
 #include <credence/language/hir/analyzer.h> // for Object_Table_PTR
-#include <credence/map.h>                   // for Ordered_Map
 #include <credence/object/table.h>          // for Object_Table, Function
 #include <credence/types.h>                 // for Typed_RValue, Label, Size
 #include <credence/util.h> // for CREDENCE_PRIVATE_UNLESS_TESTED
@@ -129,8 +128,6 @@ class Assignment_Inserter
     Object_Table_PTR objects_;
     // the function under visit, empty between functions
     Label frame_symbol_{};
-    // the size of each function's assigned locals
-    Ordered_Map<Label, type::semantic::Size> allocations{};
     // clang-format on
 };
 

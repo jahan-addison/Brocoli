@@ -94,24 +94,58 @@ namespace credence::target::x86_64 {
 namespace m = matchit;
 
 /**
+ * @brief Set the IR index of the instruction under visit, and hold the
+ * temporary held before it
+ */
+void IR_Instruction_Visitor::before_instruction()
+{
+    accessor_->ir().set_ir_iterator_index(instruction_index);
+    held_ = accessor_->state().get_held_temporary();
+}
+
+/**
+ * @brief Release a temporary held in the accumulator after the instruction
+ * that follows it
+ */
+void IR_Instruction_Visitor::after_instruction()
+{
+    if (accessor_->state().get_held_temporary() == held_)
+        accessor_->state().release_held_temporary();
+}
+
+/**
  * @brief IR Instruction Instruction::FUNC_START
  *
  * The frame pointer is pushed and set, and a frame with calls reserves its
- * locals below rsp, by the frame size that is set at the end of the function
+ * locals below rsp, by the frame size that is set at the end of the function.
+ * The kernel passes `argc` at the top of the entry point's stack, followed by
+ * the `argv` pointers, so `main` keeps that address in r15.
  *
  *  Example:
  *
- *    __main():
- *     BeginFunc ;
+ *    main(argc, argv) {
  *
  *  Becomes, in a frame with calls:
  *
+ *    lea r15, [rsp]
  *    push rbp
  *    mov rbp, rsp
  *    sub rsp, 16
  */
-void IR_Instruction_Visitor::from_func_start_ita(Label const& name)
+void IR_Instruction_Visitor::from_func_start_ita(Label const& label)
 {
+    auto name = type::get_label_as_human_readable(label);
+    stack_frame_.set_stack_frame(name);
+    if (name == "main") {
+        // setup argc, argv
+        auto argc_argv =
+            common::runtime::argc_argv_kernel_runtime_access(stack_frame_);
+        if (argc_argv.first) {
+            auto& instructions = accessor_->instructions()->get_instructions();
+            auto argc_address = direct_immediate("[rsp]");
+            x8664_add_asm(instructions, lea, r15, argc_address);
+        }
+    }
     auto instruction_accessor = accessor_->instructions();
     auto& table = accessor_->ir().get_table();
     credence_assert(table->function_contains(name));
@@ -153,7 +187,8 @@ void IR_Instruction_Visitor::from_func_start_ita(Label const& name)
  *
  * The argument registers are reset for the next function
  */
-void IR_Instruction_Visitor::from_func_end_ita()
+void IR_Instruction_Visitor::from_func_end_ita(
+    [[maybe_unused]] ir::Quadruple const& inst)
 {
     auto instruction_accessor = accessor_->instructions();
     auto& frame = stack_frame_.get_stack_frame();
@@ -231,7 +266,8 @@ void IR_Instruction_Visitor::from_push_ita(ir::Quadruple const& inst)
  * The call's arguments are in registers, so the argument stack and slots are
  * cleared and nothing is emitted
  */
-void IR_Instruction_Visitor::from_pop_ita()
+void IR_Instruction_Visitor::from_pop_ita(
+    [[maybe_unused]] ir::Quadruple const& inst)
 {
     stack_frame_.size = 0;
     stack_frame_.argument_stack.clear();
@@ -413,7 +449,7 @@ bool IR_Instruction_Visitor::is_temporary_used_after_next_instruction(
                        temporary;
             });
     };
-    for (auto index = iterator_index_ + 2; index < ir_instructions.size();
+    for (auto index = instruction_index + 2; index < ir_instructions.size();
         index++) {
         auto const& inst = ir_instructions.at(index);
         if (std::get<0>(inst) == ir::Instruction::FUNC_END)
@@ -452,17 +488,6 @@ void IR_Instruction_Visitor::insert_temporary_to_stack(LValue const& temporary,
         accessor_->stack()->set_address_from_accumulator(slot, value);
     x8664_add_asm(
         instructions, mov, accessor_->stack()->get(slot).first, value);
-}
-
-/**
- * @brief IR Instruction Instruction::CMP
- *
- * A comparison is a temporary, `_t3 = CMP x`, and the JMP_E that follows it
- * makes the comparison, so there is no CMP instruction to translate
- */
-void IR_Instruction_Visitor::from_cmp_ita(
-    [[maybe_unused]] ir::Quadruple const& inst)
-{
 }
 
 /**
@@ -576,7 +601,8 @@ void IR_Instruction_Visitor::from_return_ita(ir::Quadruple const& inst)
  *    mov rdi, 0
  *    syscall
  */
-void IR_Instruction_Visitor::from_leave_ita()
+void IR_Instruction_Visitor::from_leave_ita(
+    [[maybe_unused]] ir::Quadruple const& inst)
 {
     auto& instructions = accessor_->instructions()->get_instructions();
     // `main` is the entry point, so there is no caller to return to
