@@ -93,7 +93,7 @@ instruction_temporary_from_expression_operand(Temporary::Operand& operand);
 /**
  * @brief
  * Pop exactly 1 operand and 1 temporary
- * from each stack onto instruction tuple
+ * from each stack into an instruction tuple
  */
 void Temporary::binary_operands_balanced_temporary_stack(
     language::type::Operator op)
@@ -150,7 +150,7 @@ std::string Temporary::insert_temporary_operand(std::string const& operand)
 }
 
 /**
- * @brief Pop two operands from the operand stack onto instruction tuple
+ * @brief Pop two operands from the operand stack into an instruction tuple
  */
 void Temporary::binary_operands_from_operand_stack(language::type::Operator op,
     int temporaries)

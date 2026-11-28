@@ -36,7 +36,7 @@
  * Semantic analysis on the HIR. A pass over each definition and statement
  * of a program that lowers its expressions into the HIR and type checks
  * them in their stack frame. The result is the definitions of the object
- * table - vectors, functions, and parameters - that the IR binds onto. A
+ * table - vectors, functions, and parameters - that the IR binds to. A
  * global variable is a vector of one element.
  *
  *  Example:

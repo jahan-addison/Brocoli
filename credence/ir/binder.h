@@ -29,7 +29,7 @@
 /****************************************************************************
  * Binder
  *
- * Binds the ITA instructions of a program onto the object table built by
+ * Binds a program's ITA instructions to the object table built by
  * the semantic analysis pass in hir/analyzer.h. A visitor pattern on ITA
  * instructions that stores function frame addresses, label addresses,
  * temporaries, call parameters, and the storage of each local for backend
@@ -150,7 +150,7 @@ bool stack_frame_contains_call_instruction(object::Function const& frame,
  * @brief Binder factory from a program's symbols and definitions
  *
  * Runs semantic analysis on the HIR, constructs the ITA instructions, then
- * binds the instructions onto the object table
+ * binds the instructions to the object table
  */
 inline std::shared_ptr<Binder> make_binder(util::AST_Node const& symbols,
     util::AST_Node const& ast)

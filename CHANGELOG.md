@@ -54,7 +54,7 @@
 - chore: update CHANGELOG.md for v1.1.1
 - chore: bin/credence and install.sh improvements, main.cc runtime symbols on ir target
 - chore: renamed Node_Parser to RValue_Parser; corrected the frontend and IR README diagrams and text, since Shunting_Yard and RValue_Parser are only invoked per-expression by the IR's statement walk
-- chore: fixed a bug in expression queue formation where right-associative operator chains never actually got flattened before precedence resolution. Fixing that surfaced two more bugs, in the x86-64 and ARM64 backends, where an accumulator register was getting overwritten with a stale value instead of the real one. Also renamed Expression_Resolver to Node_Parser, added a --dump-queue flag for looking at the shunting-yard output directly, moved clang-tidy onto a parallel deduplicated CMake target, and added a few Mermaid diagrams plus a short decision log to the docs.
+- chore: fixed a bug in expression queue formation where right-associative operator chains never actually got flattened before precedence resolution. Fixing that surfaced two more bugs, in the x86-64 and ARM64 backends, where an accumulator register was getting overwritten with a stale value instead of the real one. Also renamed Expression_Resolver to Node_Parser, added a --dump-queue flag for looking at the shunting-yard output directly, moved clang-tidy to a parallel deduplicated CMake target, and added a few Mermaid diagrams plus a short decision log to the docs.
 - chore: minimum windows support, documentation improvements, build
 - chore: update CHANGELOG.md for v1.1.0
 

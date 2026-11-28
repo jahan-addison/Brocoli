@@ -104,4 +104,4 @@ The `#line` directives in `lexer.cc` are relative to the source directory, and t
 * **IR** - the ITA, the quadruples of the whole program
 * **Semantic analysis** - the checks of what a program means, such as that each name is defined and in scope
 * **Type checking** - the part of semantic analysis that gives each expression a storage and a type
-* **Binding** - recording what the IR computes onto the object table
+* **Binding** - recording what the IR computes in the object table

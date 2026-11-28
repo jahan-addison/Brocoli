@@ -34,7 +34,7 @@
 /****************************************************************************
  * Binder
  *
- * Binds the ITA instructions of a program onto the object table built by
+ * Binds a program's ITA instructions to the object table built by
  * the semantic analysis pass in hir/analyzer.h. A visitor pattern on ITA
  * instructions that stores function frame addresses, label addresses,
  * temporaries, call parameters, and the storage of each local for backend
@@ -99,7 +99,7 @@ bool is_single_typed_rvalue(RValue const& rvalue)
 /**
  * @brief IR Emitter factory
  *
- * Emit the ita instructions of a program bound onto its object table
+ * Emit the ita instructions of a program bound to its object table
  */
 void emit(std::ostream& os,
     util::AST_Node const& symbols,
@@ -110,7 +110,7 @@ void emit(std::ostream& os,
 }
 
 /**
- * @brief Bind each IR instruction onto the object table
+ * @brief Bind each IR instruction to the object table
  */
 void Binder::bind()
 {
@@ -527,7 +527,7 @@ void Binder::from_func_end_ita_instruction()
 }
 
 /**
- * @brief Push an RValue operand onto the symbolic frame stack
+ * @brief Push an RValue operand to the symbolic frame stack
  */
 void Binder::from_push_instruction(Quadruple const& instruction)
 {
