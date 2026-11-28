@@ -26,6 +26,66 @@
 
 namespace credence::ir {
 
+void IR_Visitor::visit(Instructions const& instructions)
+{
+    for (instruction_index = 0; instruction_index < instructions.size();
+        instruction_index++) {
+        auto const& instruction = instructions[instruction_index];
+        before_instruction();
+        switch (std::get<Instruction>(instruction)) {
+            case Instruction::FUNC_START:
+                from_func_start_ita(
+                    std::get<1>(instructions[instruction_index - 1]));
+                break;
+            case Instruction::FUNC_END:
+                from_func_end_ita(instruction);
+                break;
+            case Instruction::LABEL:
+                from_label_ita(instruction);
+                break;
+            case Instruction::GOTO:
+                from_goto_ita(instruction);
+                break;
+            case Instruction::LOCL:
+                from_locl_ita(instruction);
+                break;
+            case Instruction::GLOBL:
+                from_globl_ita(instruction);
+                break;
+            case Instruction::IF:
+                from_if_ita(instruction);
+                break;
+            case Instruction::JMP_E:
+                from_jmp_e_ita(instruction);
+                break;
+            case Instruction::PUSH:
+                from_push_ita(instruction);
+                break;
+            case Instruction::POP:
+                from_pop_ita(instruction);
+                break;
+            case Instruction::CALL:
+                from_call_ita(instruction);
+                break;
+            case Instruction::CMP:
+                from_cmp_ita(instruction);
+                break;
+            case Instruction::MOV:
+                from_mov_ita(instruction);
+                break;
+            case Instruction::RETURN:
+                from_return_ita(instruction);
+                break;
+            case Instruction::LEAVE:
+                from_leave_ita(instruction);
+                break;
+            case Instruction::NOOP:
+                break;
+        }
+        after_instruction();
+    }
+}
+
 /**
  * @brief Set function definition label as current frame stack,
  *  Set instruction address location on the frame
@@ -50,8 +110,7 @@ void Frame_Visitor::from_func_end_ita(Quadruple const&)
 }
 
 /**
- * @brief add label and label instruction address entry from LABEL
- * instruction
+ * @brief Add a label to the current frame from a LABEL instruction
  */
 void Frame_Visitor::from_label_ita(Quadruple const& instruction)
 {

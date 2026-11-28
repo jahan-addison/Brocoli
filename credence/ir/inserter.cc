@@ -15,7 +15,7 @@
 
 #include <algorithm>                 // for find_if
 #include <credence/error.h>          // for credence_assert
-#include <credence/ir/instruction.h> // for Quadruple, get_rvalue_from_mov_qaudruple
+#include <credence/ir/instruction.h> // for Quadruple, get_rvalue_from_mov_quadruple
 #include <credence/object/table.h> // for Object_Table, Function, LValue
 #include <credence/symbol.h>       // for Symbol_Table
 #include <credence/types.h>        // for get_typed_rvalue_from_string
@@ -46,7 +46,7 @@ namespace m = matchit;
 void Assignment_Inserter::insert(Quadruple const& instruction)
 {
     LValue lhs = std::get<1>(instruction);
-    auto rvalue = get_rvalue_from_mov_qaudruple(instruction);
+    auto rvalue = get_rvalue_from_mov_quadruple(instruction);
     RValue rhs = rvalue.first;
     auto& frame = get_stack_frame();
 
@@ -65,7 +65,7 @@ void Assignment_Inserter::insert(Quadruple const& instruction)
         return;
     }
     if (objects_->hoisted_symbols().has_key(rhs)) {
-        from_scaler_symbol_assignment(lhs, rhs);
+        from_scalar_symbol_assignment(lhs, rhs);
         return;
     }
 
@@ -141,7 +141,7 @@ void Assignment_Inserter::from_pointer_or_vector_assignment(
 }
 
 /**
- * @brief Bind pointers and vectors, or scalers and dereferenced pointers
+ * @brief Insert pointers and vectors, or scalars and dereferenced pointers
  */
 void Assignment_Inserter::insert_pointer_or_vector_lvalue(LValue const& lvalue,
     RValue const& rvalue)
@@ -170,7 +170,7 @@ void Assignment_Inserter::insert_pointer_or_vector_lvalue(LValue const& lvalue,
 }
 
 /**
- * @brief Bind pointer and address-of pointer assignments
+ * @brief Insert pointer and address-of pointer assignments
  *
  * A pointer increment or decrement, `p++`, keeps the address it points to
  */
@@ -209,7 +209,7 @@ void Assignment_Inserter::insert_pointer(LValue const& lvalue,
 }
 
 /**
- * @brief Bind trivial vectors, or vectors with one element
+ * @brief Insert trivial vectors, or vectors with one element
  */
 void Assignment_Inserter::insert_trivial_vector(LValue const& lvalue,
     RValue const& rvalue)
@@ -243,7 +243,7 @@ void Assignment_Inserter::insert_trivial_vector(LValue const& lvalue,
 }
 
 /**
- * @brief Bind an assignment from a vector to an lvalue or vice-versa
+ * @brief Insert an assignment from a vector to an lvalue or vice-versa
  */
 void Assignment_Inserter::insert_vector(LValue const& lvalue,
     RValue const& rvalue)
@@ -313,9 +313,9 @@ void Assignment_Inserter::insert_vector(LValue const& lvalue,
 }
 
 /**
- * @brief Bind the assignment of dereferenced lvalue pointers
+ * @brief Insert the assignment of dereferenced lvalue pointers
  *
- * An assignment through a pointer, `*k = m`, binds the pointer to the
+ * An assignment through a pointer, `*k = m`, sets the pointer's local to the
  * right-hand-side
  */
 void Assignment_Inserter::insert_dereference(LValue const& lvalue,
@@ -448,7 +448,7 @@ void Assignment_Inserter::from_temporary_assignment(LValue const& lhs,
  *
  * A parameter has no storage in the table, so its value is a word
  */
-void Assignment_Inserter::from_scaler_symbol_assignment(LValue const& lhs,
+void Assignment_Inserter::from_scalar_symbol_assignment(LValue const& lhs,
     LValue const& rhs)
 {
     auto& frame = get_stack_frame();

@@ -379,8 +379,8 @@ void IR_Instruction_Visitor::from_call_ita(ir::Quadruple const& inst)
 void IR_Instruction_Visitor::from_mov_ita(ir::Quadruple const& inst)
 {
     auto& table = accessor_->ir().get_table();
-    auto lhs = ir::get_lvalue_from_mov_qaudruple(inst);
-    auto rhs = ir::get_rvalue_from_mov_qaudruple(inst).first;
+    auto lhs = ir::get_lvalue_from_mov_quadruple(inst);
+    auto rhs = ir::get_rvalue_from_mov_quadruple(inst).first;
 
     auto expression_inserter = Expression_Inserter{ accessor_ };
     auto unary_inserter = Unary_Operator_Inserter{ accessor_ };

@@ -27,10 +27,9 @@
 /****************************************************************************
  * ITA Statements
  *
- * Translates the statements of a block into ITA instructions. A branching
- * statement returns its jump, which stays inline, and its body, which is
- * deferred after the function's `LEAVE`, and an expression is lowered by
- * ast_to_ita_instructions in temporary.h.
+ * Constructs ITA instructions from the statements of a block. The jump of a
+ * branching statement stays inline, and its body is deferred after the
+ * function's `LEAVE`. Expressions are lowered in temporary.h.
  *
  *  Example:
  *
@@ -93,8 +92,7 @@ class Statement_Builder
     {
     }
 
-    // the builder refers to its context, so a copy or move would refer to
-    // its source's
+    // the builder refers to its context
     Statement_Builder(Statement_Builder const&) = delete;
     Statement_Builder& operator=(Statement_Builder const&) = delete;
     Statement_Builder(Statement_Builder&&) = delete;

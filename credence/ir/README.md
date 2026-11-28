@@ -2,7 +2,7 @@
 
 The intermediate representation (IR) is formalized as a linear four-tuple, named the Instruction Tuple Abstraction (ITA). The ITA comprises a collection of platform-independent instructions that approximate the structure and semantics of a target machine language.
 
-The `ITA` in [`ita.cc`](/credence/ir/ita.cc) translates the program's definitions, and its `Statement_Builder` in [`statement.cc`](/credence/ir/statement.cc) walks each function body statement by statement. For a statement holding an expression, `ast_to_ita_instructions` in [`temporary.cc`](/credence/ir/temporary.h) gets a queue back from `AST_Lowering` and `Shunting_Yard` (see [the language frontend](/credence/language/README.md) for that part), its rvalues in reverse polish form. From there it's constructed by two stacks, an operand stack and a temporary stack: the operand stack is derived from that queue, and the temporary stack serves to decouple operands, enabling data types to be encoded within a three- or four-tuple framework. The detailed algorithm for temporary stack construction is provided [here](https://github.com/jahan-addison/Brocoli/blob/d9eb0ce3dafc5606a32eff7cf457e3ed985ea650/credence/ir/temporary.h#L68).
+The `ITA` in [`ita.cc`](/credence/ir/ita.cc) translates the program's definitions, and its `Statement_Builder` in [`statement.cc`](/credence/ir/statement.cc) walks each function body statement by statement. For a statement holding an expression, `ast_to_ita_instructions` in [`temporary.cc`](/credence/ir/temporary.cc) gets a queue back from `AST_Lowering` and `Shunting_Yard` (see [the language frontend](/credence/language/README.md) for that part), its rvalues in reverse polish form. From there it's constructed by two stacks, an operand stack and a temporary stack: the operand stack is derived from that queue, and the temporary stack serves to decouple operands, enabling data types to be encoded within a three- or four-tuple framework. The detailed algorithm for temporary stack construction is provided in [`temporary.h`](/credence/ir/temporary.h).
 
 ## Files
 
@@ -95,12 +95,12 @@ _L4:
     GOTO _L3;
 ```
 
+A `GOTO` directly after another `GOTO` is unreachable, and the ITA drops it when it constructs a function. A `RET` jumps to the end of its function, unless it's the last statement of the function body.
+
 
 ## Frame Visitor
 
-The `Frame_Visitor` visits the IR and records each function's frame in the [object table](/credence/object/README.md) built by [semantic analysis](/credence/language/README.md#semantic-analysis) - its labels, locals, call arguments, return value, and the addresses of functions and labels. Its `Assignment_Inserter` inserts the typed value of each assignment, to a local, a temporary, a pointer, or a vector element. Type checking and out-of-range boundary checks are done before the IR is constructed, so neither raises compile errors of its own. Each string, float, and double literal is recorded for the data section, including the operands of a binary expression and the value of a `RET`. The result provides a base for generating type- and size-safe platform-specific machine code.
-
-A `GOTO` directly after another `GOTO` is unreachable, and the ITA drops it when it constructs a function. A `RET` jumps to the end of its function, unless it's the last statement of the function body.
+The `Frame_Visitor` visits the IR and records each function's frame in the [object table](/credence/object/README.md) built by [semantic analysis](/credence/language/README.md#semantic-analysis) - its labels, locals, call arguments, return value, and where it begins and ends. Its `Assignment_Inserter` inserts the typed value of each assignment, to a local, a temporary, a pointer, or a vector element. Type checking and out-of-range boundary checks are done before the IR is constructed, so neither raises compile errors of its own. Each string, float, and double literal is recorded for the data section, including the operands of a binary expression and the value of a `RET`. The result provides a base for generating type- and size-safe platform-specific machine code.
 
 
 ## Example:

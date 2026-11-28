@@ -25,9 +25,8 @@
 /****************************************************************************
  * ITA Context
  *
- * The state the ITA and its statement builder share while they translate a
- * program - the hoisted symbols of the program, the symbols of the function
- * under translation, the globals, the temporary and identifier counters,
+ * State shared by the ITA and its statement builder: the hoisted symbols,
+ * the symbols of the current function, the globals, the temporary counter,
  * and the branch state.
  *
  *  Example:
@@ -61,8 +60,7 @@ class Context
     {
     }
 
-    // the branch state refers to the temporary counter of this object, so a
-    // copy or move would refer to its source's
+    // the branch state refers to the temporary counter
     Context(Context const&) = delete;
     Context& operator=(Context const&) = delete;
     Context(Context&&) = delete;
@@ -79,8 +77,7 @@ class Context
     }
 
     /**
-     * @brief Reset the temporary counter and create the root branch of a
-     * function, `_L1`
+     * @brief Reset the temporary counter and create the root branch, `_L1`
      */
     constexpr void make_root_branch()
     {

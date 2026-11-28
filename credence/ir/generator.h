@@ -23,9 +23,9 @@
 /****************************************************************************
  * IR Generator
  *
- * Generates the IR of a program: semantic analysis builds the object table,
+ * Generates the IR of a program. Semantic analysis builds the object table,
  * the ITA constructs the instructions, and the frame visitor records each
- * function's frame in the table. The backends generate code from the result.
+ * function's frame in the table.
  *
  *  Example:
  *

@@ -28,7 +28,7 @@ namespace ir {
 
 namespace m = matchit;
 
-std::pair<std::string, std::string> get_rvalue_from_mov_qaudruple(
+std::pair<std::string, std::string> get_rvalue_from_mov_quadruple(
     Quadruple const& instruction)
 {
     std::string rvalue{};
@@ -51,7 +51,7 @@ std::pair<std::string, std::string> get_rvalue_from_mov_qaudruple(
 }
 
 /**
- * @brief Emit a single qaudrupl-tuple to a std::ostream
+ * @brief Emit a single quadrupl-tuple to a std::ostream
  *   If indent is true indent with a tab for formatting
  */
 void detail::emit_to(std::ostream& os, Quadruple const& ita, bool indent)

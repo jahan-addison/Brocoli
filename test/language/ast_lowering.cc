@@ -384,18 +384,18 @@ TEST_CASE("ast_lowering.cc: AST_Lowering::from_indirect_identifier")
     auto test = temp.from_indirect_identifier_node(obj["test"]);
     CHECK(test == value);
 }
-TEST_CASE("ast_lowering.cc: AST_Lowering::from_vector_idenfitier")
+TEST_CASE("ast_lowering.cc: AST_Lowering::from_vector_identifier")
 {
     credence::util::AST_Node obj;
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/vector_identifier");
 
     auto temp = language::AST_Lowering(obj["test"]);
-    CHECK_THROWS(temp.from_vector_idenfitier_node(obj["test"]));
+    CHECK_THROWS(temp.from_vector_identifier_node(obj["test"]));
     credence::language::literal::Literal test =
         std::make_pair('0', std::make_pair("byte", 50));
     temp.symbols_.table_["x"] = test;
-    CHECK(temp.from_vector_idenfitier_node(obj["test"]) == test);
+    CHECK(temp.from_vector_identifier_node(obj["test"]) == test);
 }
 
 TEST_CASE("ast_lowering.cc: AST_Lowering::from_constant_expression")

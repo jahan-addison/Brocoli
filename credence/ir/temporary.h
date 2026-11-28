@@ -101,7 +101,7 @@ namespace detail {
  * clang-format on
  *
  * If there is a stack of temporaries from a sub-expression in an operand,
- * we pop them and use the last temporary's idenfitier for the instruction
+ * we pop them and use the last temporary's identifier for the instruction
  * name of the top of the temporary stack.
  *
  * I.e., the sub-expressions `x > 1` and `x < 1` were popped off the

@@ -451,7 +451,7 @@ bool Device_Accessor::is_address_taken(LValue const& lvalue)
         auto const& inst = instructions.at(index);
         if (std::get<0>(inst) != ir::Instruction::MOV)
             continue;
-        auto rvalue = ir::get_rvalue_from_mov_qaudruple(inst).first;
+        auto rvalue = ir::get_rvalue_from_mov_quadruple(inst).first;
         if (type::is_address_of_expression(rvalue) and
             type::get_unary_rvalue_reference(rvalue) == lvalue)
             return true;

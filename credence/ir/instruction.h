@@ -25,9 +25,8 @@
 /****************************************************************************
  * ITA Instructions
  *
- * The instruction set of the ITA, a quadruple of an instruction and up to
- * three operands, with the temporaries and labels the ITA creates and the
- * printers of an instruction.
+ * The instruction set of the ITA, as quadruples of an instruction and up to
+ * three operands. Temporaries and labels are named from a counter.
  *
  *  Example:
  *
@@ -70,7 +69,7 @@ using Quadruple =
 using Instructions = std::deque<Quadruple>;
 
 /**
- * @brief Create a qaudruple-tuple from 4 operands, 3 optional
+ * @brief Create a quadruple-tuple from 4 operands, 3 optional
  */
 constexpr Quadruple make_quadruple(Instruction op,
     std::string const& s1 = "",
@@ -90,7 +89,7 @@ inline void insert(Instructions& to, Instructions const& from)
 
 /**
  * @brief Create a temporary (e.g. _t5) lvalue from the current temporary
- * size Set as a Instruction::MOV instruction with the right-hamd-side
+ * size Set as a Instruction::MOV instruction with the right-hand-side
  */
 constexpr inline Quadruple make_temporary(int* temporary_size,
     std::string const& temp)
@@ -103,7 +102,7 @@ constexpr inline Quadruple make_temporary(int* temporary_size,
 
 /**
  * @brief Create a temporary (e.g. _t5) lvalue from the current temporary
- * size Set as a standlone Instruction::LABEL instruction
+ * size Set as a standalone Instruction::LABEL instruction
  */
 constexpr inline Quadruple make_temporary(int* temporary_size)
 {
@@ -184,7 +183,7 @@ inline std::string instruction_to_string(
 }
 
 /**
- * @brief Use std::ostringstream to implement qaudruple-tuple to string
+ * @brief Use std::ostringstream to implement quadruple-tuple to string
  */
 inline std::string quadruple_to_string(
     Quadruple const& ita) // not constexpr until C++23
@@ -219,13 +218,13 @@ inline void emit(std::ostream& os,
 
 } // namespace detail
 
-std::pair<std::string, std::string> get_rvalue_from_mov_qaudruple(
+std::pair<std::string, std::string> get_rvalue_from_mov_quadruple(
     Quadruple const& instruction);
 
 /**
  * @brief Get the lvalue from an ita MOV instruction
  */
-constexpr std::string get_lvalue_from_mov_qaudruple(
+constexpr std::string get_lvalue_from_mov_quadruple(
     Quadruple const& instruction)
 {
     return std::get<1>(instruction);

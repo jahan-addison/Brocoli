@@ -46,7 +46,7 @@ namespace credence::type {
 namespace semantic {
 
 /**
- * Semantic scaler type definitions
+ * Semantic scalar type definitions
  */
 using Label = std::string;
 using Type = std::string;
@@ -804,7 +804,7 @@ constexpr std::string is_temporary_operand_binary_expression(
 namespace credence {
 
 /**
- * Semantic scaler types used throughout the compiler
+ * Semantic scalar types used throughout the compiler
  */
 using LValue = type::semantic::LValue;
 using Type = type::semantic::Type;

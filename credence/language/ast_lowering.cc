@@ -531,7 +531,7 @@ AST_Lowering::Literal AST_Lowering::from_indirect_identifier_node(
 /**
  * @brief Parse fixed-size vector (array) lvalue
  */
-AST_Lowering::Literal AST_Lowering::from_vector_idenfitier_node(
+AST_Lowering::Literal AST_Lowering::from_vector_identifier_node(
     Node const& node)
 {
     credence_assert_equal(node["node"].to_string(), "vector_lvalue");

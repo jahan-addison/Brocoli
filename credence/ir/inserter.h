@@ -23,9 +23,9 @@
 /****************************************************************************
  * IR Assignment Inserter
  *
- * Decomposes each assignment of the IR, a MOV, and inserts its typed value
- * into the frame of the function under visit - a local, a temporary, a
- * pointer, or an element of a vector - with the literals of the data section.
+ * Inserts the typed value of each MOV instruction into the current frame, as
+ * a local, temporary, pointer, or vector element. String, float, and double
+ * literals are also recorded for the data section.
  *
  *  Example:
  *
@@ -78,7 +78,7 @@ constexpr bool is_single_typed_rvalue(RValue const& rvalue)
 }
 
 /**
- * @brief Inserter of each IR assignment into the frame under visit
+ * @brief Inserter of each assignment into the current frame
  */
 class Assignment_Inserter
 {
@@ -93,7 +93,7 @@ class Assignment_Inserter
 
   public:
     /**
-     * @brief Set the function under visit, or clear it between functions
+     * @brief Set or clear the current stack frame
      */
     inline void set_stack_frame(Label const& symbol) { frame_symbol_ = symbol; }
     inline void clear_stack_frame() { frame_symbol_.clear(); }
@@ -111,7 +111,7 @@ class Assignment_Inserter
     type::Typed_RValue from_rvalue_unary_expression(LValue const& lvalue,
         RValue const& rvalue,
         type::RValue_Reference unary_operator);
-    void from_scaler_symbol_assignment(LValue const& lhs, LValue const& rhs);
+    void from_scalar_symbol_assignment(LValue const& lhs, LValue const& rhs);
     void from_pointer_or_vector_assignment(LValue const& lhs,
         LValue const& rhs);
 
@@ -126,7 +126,7 @@ class Assignment_Inserter
 
   CREDENCE_PRIVATE_UNLESS_TESTED:
     Object_Table_PTR objects_;
-    // the function under visit, empty between functions
+    // the current function, empty between functions
     Label frame_symbol_{};
     // clang-format on
 };

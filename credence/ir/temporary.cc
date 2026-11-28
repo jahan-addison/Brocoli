@@ -491,7 +491,7 @@ void Temporary::from_call_operands_to_temporary_instructions(
  * The final temporary is "_t3", which we set to our x operand.
  *
  * If there is a stack of temporaries from a previous operand, we pop them
- * and use the newest temporary's idenfitier for the instruction name of
+ * and use the newest temporary's identifier for the instruction name of
  * the top of the temporary stack.
  *
  * I.e., the sub expression "~ 5" was pushed on to a temporary stack, with
@@ -617,7 +617,7 @@ void Temporary::unary_operand_to_temporary_stack(language::type::Operator op)
  * clang-format on
  *
  * If there is a stack of temporaries from a sub-expression in an operand,
- * we pop them and use the last temporary's idenfitier for the instruction
+ * we pop them and use the last temporary's identifier for the instruction
  * name of the top of the temporary stack.
  *
  * I.e., the sub-expressions `x > 1` and `x < 1` were popped off the

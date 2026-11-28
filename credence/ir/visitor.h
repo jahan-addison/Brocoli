@@ -27,10 +27,9 @@
 /****************************************************************************
  * IR Visitor
  *
- * Visits each instruction of the ITA in order, with a hook for each kind of
- * instruction that does nothing unless a visitor overrides it. The frame
- * visitor records each function's frame in the object table built by
- * semantic analysis, and passes each assignment to the assignment inserter.
+ * Visits each ITA instruction in order, with a hook for each instruction that
+ * a visitor may override. The frame visitor records each function's frame in
+ * the object table, and passes each assignment to the assignment inserter.
  *
  *  Example:
  *
@@ -42,7 +41,7 @@
  *      LEAVE;
  *     EndFunc ;
  *
- *  Becomes, as the hooks of the frame visitor:
+ *  Becomes, in the frame visitor:
  *
  *    from_label_ita        // __add(x,y):
  *    from_func_start_ita   // functions["add"]
@@ -77,74 +76,13 @@ class IR_Visitor
     /**
      * @brief Visit each instruction in order
      *
-     * A `BeginFunc` takes the label of the function from the instruction
-     * before it, and the index of the instruction under visit is
-     * instruction_index
+     * A `BeginFunc` takes its label from the instruction before it
      */
-    inline void visit(Instructions const& instructions)
-    {
-        for (instruction_index = 0; instruction_index < instructions.size();
-            instruction_index++) {
-            auto const& instruction = instructions[instruction_index];
-            before_instruction();
-            switch (std::get<Instruction>(instruction)) {
-                case Instruction::FUNC_START:
-                    from_func_start_ita(
-                        std::get<1>(instructions[instruction_index - 1]));
-                    break;
-                case Instruction::FUNC_END:
-                    from_func_end_ita(instruction);
-                    break;
-                case Instruction::LABEL:
-                    from_label_ita(instruction);
-                    break;
-                case Instruction::GOTO:
-                    from_goto_ita(instruction);
-                    break;
-                case Instruction::LOCL:
-                    from_locl_ita(instruction);
-                    break;
-                case Instruction::GLOBL:
-                    from_globl_ita(instruction);
-                    break;
-                case Instruction::IF:
-                    from_if_ita(instruction);
-                    break;
-                case Instruction::JMP_E:
-                    from_jmp_e_ita(instruction);
-                    break;
-                case Instruction::PUSH:
-                    from_push_ita(instruction);
-                    break;
-                case Instruction::POP:
-                    from_pop_ita(instruction);
-                    break;
-                case Instruction::CALL:
-                    from_call_ita(instruction);
-                    break;
-                case Instruction::CMP:
-                    from_cmp_ita(instruction);
-                    break;
-                case Instruction::MOV:
-                    from_mov_ita(instruction);
-                    break;
-                case Instruction::RETURN:
-                    from_return_ita(instruction);
-                    break;
-                case Instruction::LEAVE:
-                    from_leave_ita(instruction);
-                    break;
-                case Instruction::NOOP:
-                    break;
-            }
-            after_instruction();
-        }
-    }
+    void visit(Instructions const& instructions);
 
   public:
     /**
-     * @brief Hooks around each instruction, called before and after its own
-     * hook with instruction_index set
+     * @brief Hooks before and after each instruction
      */
     virtual void before_instruction() {}
     virtual void after_instruction() {}

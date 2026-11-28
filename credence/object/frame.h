@@ -108,7 +108,7 @@ class Function
         return util::range_contains(
             fmt::format("*{}"_cf, parameter), parameters);
     }
-    constexpr bool is_scaler_parameter(RValue const& parameter) const
+    constexpr bool is_scalar_parameter(RValue const& parameter) const
     {
         return util::range_contains(
             type::from_lvalue_offset(parameter), parameters);
@@ -121,7 +121,7 @@ class Function
 
     constexpr bool is_parameter(RValue const& parameter) const
     {
-        return is_scaler_parameter(parameter) or
+        return is_scalar_parameter(parameter) or
                is_pointer_parameter(parameter);
     }
 

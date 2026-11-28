@@ -350,7 +350,7 @@ TEST_CASE_FIXTURE(Frame_Fixture, "from_temporary_reassignment")
     REQUIRE(test3.value == "_t1 || _t2");
 }
 
-TEST_CASE_FIXTURE(Frame_Fixture, "from_scaler_symbol_assignment")
+TEST_CASE_FIXTURE(Frame_Fixture, "from_scalar_symbol_assignment")
 {
     auto frames = make_frames_with_frame(make_node());
     auto table = frames.get_objects();
@@ -358,11 +358,11 @@ TEST_CASE_FIXTURE(Frame_Fixture, "from_scaler_symbol_assignment")
     auto& locals = frames.get_stack_frame().locals;
     locals.table_["a"] = { "5", "int", 4UL };
     locals.table_["c"] = { "6", "int", 4UL };
-    frames.inserter().from_scaler_symbol_assignment("a", "c");
+    frames.inserter().from_scalar_symbol_assignment("a", "c");
     REQUIRE(locals.table_["a"].value == "6");
     // a parameter has no storage in the table, so its value is a word
     frame.parameters.emplace_back("p");
-    frames.inserter().from_scaler_symbol_assignment("a", "p");
+    frames.inserter().from_scalar_symbol_assignment("a", "p");
     REQUIRE(locals.table_["a"] ==
             credence::type::Typed_RValue{ "p", "word", sizeof(void*) });
 }

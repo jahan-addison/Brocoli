@@ -25,9 +25,8 @@
 /****************************************************************************
  * ITA Branches
  *
- * The branch state of the ITA. Each `if`, `while`, and `case` pushes the
- * label its body jumps back to when it ends, and `_L1` is the root branch,
- * the end of the function.
+ * Branch state of the ITA. Each `if`, `while`, and `case` pushes the label
+ * its body jumps back to, and `_L1` is reserved for the end of the function.
  *
  *  Example:
  *

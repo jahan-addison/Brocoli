@@ -166,7 +166,7 @@ class AST_Lowering
   CREDENCE_PRIVATE_UNLESS_TESTED:
     Data_Kind::LValue from_lvalue_expression_node(Node const& node);
     Literal from_indirect_identifier_node(Node const& node);
-    Literal from_vector_idenfitier_node(Node const& node);
+    Literal from_vector_identifier_node(Node const& node);
 
   CREDENCE_PRIVATE_UNLESS_TESTED:
     Data_Kind from_assignment_expression_node(Node const& node);
