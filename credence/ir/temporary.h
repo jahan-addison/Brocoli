@@ -14,7 +14,7 @@
 #pragma once
 
 #include <algorithm>                      // for find
-#include <credence/ir/ita.h>              // for Instructions
+#include <credence/ir/instruction.h>      // for Instructions
 #include <credence/language/hir/hir.h>    // for Data_Kind
 #include <credence/language/literal.h>    // for Size
 #include <credence/language/operators.h>  // for Operator

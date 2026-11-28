@@ -2,7 +2,7 @@
 
 The intermediate representation (IR) is formalized as a linear four-tuple, named the Instruction Tuple Abstraction (ITA). The ITA comprises a collection of platform-independent instructions that approximate the structure and semantics of a target machine language.
 
-The `ITA` in [`ita.cc`](/credence/ir/ita.cc) walks the program's `AST_Node` tree statement by statement. For a statement holding an expression, `ast_to_ita_instructions` in [`temporary.cc`](/credence/ir/temporary.h) gets a queue back from `AST_Lowering` and `Shunting_Yard` (see [the language frontend](/credence/language/README.md) for that part), its rvalues in reverse polish form. From there it's constructed by two stacks, an operand stack and a temporary stack: the operand stack is derived from that queue, and the temporary stack serves to decouple operands, enabling data types to be encoded within a three- or four-tuple framework. The detailed algorithm for temporary stack construction is provided [here](https://github.com/jahan-addison/Brocoli/blob/d9eb0ce3dafc5606a32eff7cf457e3ed985ea650/credence/ir/temporary.h#L68).
+The `ITA` in [`ita.cc`](/credence/ir/ita.cc) translates the program's definitions, and its `Statement_Builder` in [`statement.cc`](/credence/ir/statement.cc) walks each function body statement by statement. For a statement holding an expression, `ast_to_ita_instructions` in [`temporary.cc`](/credence/ir/temporary.h) gets a queue back from `AST_Lowering` and `Shunting_Yard` (see [the language frontend](/credence/language/README.md) for that part), its rvalues in reverse polish form. From there it's constructed by two stacks, an operand stack and a temporary stack: the operand stack is derived from that queue, and the temporary stack serves to decouple operands, enabling data types to be encoded within a three- or four-tuple framework. The detailed algorithm for temporary stack construction is provided [here](https://github.com/jahan-addison/Brocoli/blob/d9eb0ce3dafc5606a32eff7cf457e3ed985ea650/credence/ir/temporary.h#L68).
 
 ## Instructions
 
@@ -69,7 +69,7 @@ __main():
 
 ## Branching
 
-See the branch state machine object for details [here](https://github.com/jahan-addison/Brocoli/blob/d9eb0ce3dafc5606a32eff7cf457e3ed985ea650/credence/ir/ita.h#L216).
+See the branch state machine in [`branch.h`](/credence/ir/branch.h).
 
 
 ## Binder
