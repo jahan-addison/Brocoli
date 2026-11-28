@@ -19,6 +19,7 @@
 #include <credence/symbol.h> // for Symbol_Table
 #include <credence/util.h>   // for AST_Node, CREDENCE_PRIVATE_UNLESS_TESTED
 #include <easyjson.h>        // for JSON
+#include <iosfwd>            // for ostream
 #include <memory>            // for make_shared
 #include <source_location>   // for source_location
 #include <string>            // for basic_string, string
@@ -54,6 +55,13 @@
  *****************************************************************************/
 
 namespace credence::language {
+
+// when set, AST_Lowering::lower prints the HIR of each expression here, as a
+// tree when hir_dump_tree is set, and on one line otherwise
+inline std::ostream* hir_dump_stream = nullptr;
+inline bool hir_dump_tree = false;
+
+void dump_hir(hir::Data_Kind::Kind const& kind);
 
 /**
  * @brief
@@ -100,7 +108,10 @@ class AST_Lowering
         Symbol_Table<> const& globals = {})
     {
         auto lowering = AST_Lowering{ internals, symbols, globals };
-        return lowering.lower_from_node(node);
+        auto lowered = lowering.lower_from_node(node);
+        if (hir_dump_stream)
+            dump_hir(lowered.value);
+        return lowered;
     }
 
   public:

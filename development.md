@@ -96,6 +96,24 @@ The `#line` directives in `lexer.cc` are relative to the source directory, and t
 
 **Note**: Commit `lexer.cc` with the `lexer.re` change.
 
+## Printing the AST and HIR
+
+The `ast` target prints the AST as JSON, and the `hir` target prints the HIR of each expression on one line, after semantic analysis lowers it. Add `-p` to print either as a tree:
+
+```bash
+credence -t hir -p -o stdout examples/unions.b
+```
+
+```
+main:
+pointer
+└── symbol
+    ├── lvalue v.text
+    └── literal "a unit square":string:13
+```
+
+The `hir` target runs semantic analysis and not the IR, so it prints a program the IR does not lower yet.
+
 ## Terms
 
 * **Pass** - one walk over the program, which reads one representation and produces the next

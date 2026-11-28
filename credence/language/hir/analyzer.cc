@@ -186,6 +186,8 @@ void Analyzer::build_global_vector(Label const& name,
     std::size_t size,
     Node const& values)
 {
+    if (hir_dump_stream)
+        *hir_dump_stream << name << ":\n";
     auto const& right_child_node = values;
     std::vector<literal::Literal> values_at{};
 
@@ -234,6 +236,8 @@ void Analyzer::build_from_union_definition(Node const& node)
 {
     credence_assert_equal(node["node"].to_string(), "union_definition");
     auto name = node["root"].to_string();
+    if (hir_dump_stream)
+        *hir_dump_stream << name << ":\n";
     if (unions_.contains(name))
         semantic_error("union is already defined", name);
     auto& definition = unions_[name];
@@ -264,6 +268,9 @@ void Analyzer::build_from_function_definition(Node const& node)
     auto name = node["root"].to_string();
     auto parameters = node["left"];
     stack_frame_symbol_ = name;
+
+    if (hir_dump_stream)
+        *hir_dump_stream << name << ":\n";
 
     if (frames_.contains(name))
         semantic_error("function name already exists", name);

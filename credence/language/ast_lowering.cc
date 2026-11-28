@@ -16,6 +16,7 @@
 #include "hir/hir.h"         // for make_lvalue, Data_Kind
 #include "literal.h"         // for TYPE_LITERAL, WORD_LITERAL
 #include "operators.h"       // for Operator, BINARY_OPERATORS
+#include "printer.h"         // for print_hir, hir_to_string
 #include <algorithm>         // for __find, find
 #include <credence/error.h>  // for assert_equal_impl, credence_assert_equal
 #include <credence/symbol.h> // for Symbol_Table
@@ -59,6 +60,18 @@
  *****************************************************************************/
 
 namespace credence::language {
+
+/**
+ * @brief Print an expression's HIR to the HIR dump stream
+ */
+void dump_hir(hir::Data_Kind::Kind const& kind)
+{
+    if (hir_dump_tree) {
+        print_hir(*hir_dump_stream, kind);
+        *hir_dump_stream << '\n';
+    } else
+        *hir_dump_stream << hir_to_string(kind) << '\n';
+}
 
 namespace m = matchit;
 

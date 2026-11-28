@@ -14,13 +14,16 @@
 #include <credence/error.h>                   // for Credence_Exception
 #include <credence/ir/binder.h>               // for emit
 #include <credence/ir/temporary.h>            // for queue_dump_stream
+#include <credence/language/ast_lowering.h>   // for hir_dump_stream
+#include <credence/language/hir/analyzer.h>   // for Analyzer
 #include <credence/language/parser.h>         // for Parser
+#include <credence/language/printer.h>        // for print_ast
 #include <credence/language/symbol_builder.h> // for Symbol_Builder
 #include <credence/target/arm64/generator.h>  // for emit
 #include <credence/target/common/assembly.h>  // for Arch_Type
 #include <credence/target/common/runtime.h>   // for add_stdlib_functions_t...
 #include <credence/target/x86_64/generator.h> // for emit
-#include <credence/util.h>                    // for AST_Node, sv, AST, cap...
+#include <credence/util.h>                    // for AST_Node, AST, capitalize
 #include <cxxopts.hpp>                        // for value, Options, ParseR...
 #include <easyjson.h>                         // for JSON, operator<<, array
 #include <filesystem>                         // for filesystem_error, oper...
@@ -73,11 +76,13 @@ int main(int argc, const char* argv[])
         options.add_options()
             ("a,ast-loader", "AST Loader [parser, json]",
                 cxxopts::value<std::string>()->default_value("parser"))
-            ("t,target", "Target [ir, ast, arm64, x86_64]",
+            ("t,target", "Target [ir, ast, hir, arm64, x86_64]",
                 cxxopts::value<std::string>()->default_value("ir"))
             ("s,symbols", "[Debug] Dump symbol table",
                 cxxopts::value<bool>()->default_value("false"))
             ("n,nostdlib", "[Debug] Do not add stdlib symbols",
+                cxxopts::value<bool>()->default_value("false"))
+            ("p,pretty", "[Debug] Print the ast or hir target as a tree",
                 cxxopts::value<bool>()->default_value("false"))
             ("q,dump-queue", "[Debug] Dump each expression's queue form to stdout",
                 cxxopts::value<bool>()->default_value("false"))
@@ -100,6 +105,7 @@ int main(int argc, const char* argv[])
         auto target = result["target"].as<std::string>();
         auto output = result["output"].as<std::string>();
         bool no_stdlib = result["nostdlib"].as<bool>();
+        bool pretty = result["pretty"].as<bool>();
 
         if (result["dump-queue"].as<bool>())
             credence::ir::queue_dump_stream = &std::cout;
@@ -125,7 +131,7 @@ int main(int argc, const char* argv[])
 
         // Populate the symbol table with standard library functions
         auto os_type = credence::target::common::assembly::get_os_type();
-        if (target == "x86_64" or target == "ir")
+        if (target == "x86_64" or target == "ir" or target == "hir")
             credence::target::common::runtime::add_stdlib_functions_to_symbols(
                 symbols,
                 os_type,
@@ -144,6 +150,7 @@ int main(int argc, const char* argv[])
         const std::string_view extension = m::match(target)(
             m::pattern | m::or_("x86_64"sv, "arm64"sv) = [&] { return "bs"; },
             m::pattern | "ast"sv = [&] { return "bast"; },
+            m::pattern | "hir"sv = [&] { return "bhir"; },
             m::pattern | m::_ = [&] { return "bo"; });
 
         m::match(target)(
@@ -159,9 +166,18 @@ int main(int argc, const char* argv[])
                 },
             m::pattern | "ir" =
                 [&]() { credence::ir::emit(out_to, symbols, ast["root"]); },
+            m::pattern | "hir" =
+                [&]() {
+                    credence::language::hir_dump_stream = &out_to;
+                    credence::language::hir_dump_tree = pretty;
+                    credence::language::hir::Analyzer::build(
+                        symbols, ast["root"]);
+                },
             m::pattern | "ast" =
                 [&]() {
-                    if (result["symbols"].count()) {
+                    if (pretty)
+                        credence::language::print_ast(out_to, ast["root"]);
+                    else if (result["symbols"].count()) {
                         auto group = credence::util::AST::array();
                         group[0] = symbols;
                         group[1] = ast["root"];

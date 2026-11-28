@@ -357,9 +357,10 @@ Usage:
   Credence [OPTION...] positional parameters
 
   -a, --ast-loader arg   AST Loader [parser, json] (default: parser)
-  -t, --target arg       Target [ir, ast, arm64, x86_64] (default: ir)
+  -t, --target arg       Target [ir, ast, hir, arm64, x86_64] (default: ir)
   -s, --symbols          [Debug] Dump symbol table
   -n, --nostdlib         [Debug] Do not add stdlib symbols
+  -p, --pretty           [Debug] Print the ast or hir target as a tree
   -q, --dump-queue       [Debug] Dump each expression's queue form to
                          stdout
   -o, --output arg       Output file (default: stdout)
