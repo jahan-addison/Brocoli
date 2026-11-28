@@ -37,8 +37,9 @@
  *
  *  Becomes:
  *
- *    _t2 = x > (1:int:4);
- *    IF _t2 GOTO _L4;
+ *  _L2:
+ *    _t5 = x > (1:int:4);
+ *    IF _t5 GOTO _L4;
  *  _L3:
  *  _L1:
  *    LEAVE;

@@ -369,6 +369,7 @@ Usage:
 ```
 
 * `-t ir` prints the ITA IR of a program, and `-t arm64` or `-t x86_64` prints its assembly
+* `-t ast` prints the AST of a program as JSON, and `-t hir` the HIR of each expression, with `-p` to print either as a tree
 * With `-o`, an `arm64` or `x86_64` target is assembled and linked into an executable
 
 ## Building

@@ -4,6 +4,16 @@ The intermediate representation (IR) is formalized as a linear four-tuple, named
 
 The `ITA` in [`ita.cc`](/credence/ir/ita.cc) translates the program's definitions, and its `Statement_Builder` in [`statement.cc`](/credence/ir/statement.cc) walks each function body statement by statement. For a statement holding an expression, `ast_to_ita_instructions` in [`temporary.cc`](/credence/ir/temporary.h) gets a queue back from `AST_Lowering` and `Shunting_Yard` (see [the language frontend](/credence/language/README.md) for that part), its rvalues in reverse polish form. From there it's constructed by two stacks, an operand stack and a temporary stack: the operand stack is derived from that queue, and the temporary stack serves to decouple operands, enabling data types to be encoded within a three- or four-tuple framework. The detailed algorithm for temporary stack construction is provided [here](https://github.com/jahan-addison/Brocoli/blob/d9eb0ce3dafc5606a32eff7cf457e3ed985ea650/credence/ir/temporary.h#L68).
 
+## Files
+
+* [`instruction.h`](/credence/ir/instruction.h) - the instruction set, quadruples, temporaries, and labels
+* [`branch.h`](/credence/ir/branch.h) - the branch state, the label stack of each `if`, `while`, and `case`
+* [`context.h`](/credence/ir/context.h) - the state the ITA and its statement builder share
+* [`statement.h`](/credence/ir/statement.h) - the `Statement_Builder`, the statements of a function body
+* [`ita.h`](/credence/ir/ita.h) - the `ITA`, the definitions of a program and each function
+* [`temporary.h`](/credence/ir/temporary.h) - the expressions, from queue to quadruples
+* [`binder.h`](/credence/ir/binder.h) - the `Binder`, the IR bound to the object table
+
 ## Instructions
 
 The instruction set:
@@ -69,7 +79,19 @@ __main():
 
 ## Branching
 
-See the branch state machine in [`branch.h`](/credence/ir/branch.h).
+A block is built as two lists of instructions - the inline path, and the bodies of its `if`, `while`, and `case` statements, deferred. The jump of a branching statement stays inline, and its body is placed after the function's `LEAVE`, so each body ends with a `GOTO` back to the label the inline path resumes at. The labels are a stack in [`branch.h`](/credence/ir/branch.h), pushed before a branching statement and popped after it.
+
+```asm
+_L2:
+    _t5 = x > (1:int:4);
+    IF _t5 GOTO _L4;
+_L3:
+_L1:
+    LEAVE;
+_L4:
+    x = (1:int:4);
+    GOTO _L3;
+```
 
 
 ## Binder
@@ -131,41 +153,41 @@ __main():
     LOCL j;
     GLOBL unit;
     c = unit;
-    _t2 = & c;
-    a = _t2;
+    _t6 = & c;
+    a = _t6;
     i = (1:int:4);
-    _p1 = c;
-    _p3 = c;
-    _p4 = i;
-    PUSH _p4;
-    PUSH _p3;
+    _p2_1 = c;
+    _p4_3 = c;
+    _p5_4 = i;
+    PUSH _p5_4;
+    PUSH _p4_3;
     CALL sub;
     POP 16;
-    _t3 = RET;
-    _p2 = _t3;
-    PUSH _p2;
-    PUSH _p1;
+    _t7 = RET;
+    _p3_2 = _t7;
+    PUSH _p3_2;
+    PUSH _p2_1;
     CALL add;
     POP 16;
-    _t4 = RET;
-    _t5 = _t4;
-    j = (2:int:4) - _t5;
-_L6:
-    _t9 = c > i;
-    IF _t9 GOTO _L8;
-_L7:
+    _t8 = RET;
+    _t9 = _t8;
+    j = _t9 - (2:int:4);
+_L10:
+    _t13 = c > i;
+    IF _t13 GOTO _L12;
+_L11:
     c = (0:int:4);
 _L1:
     LEAVE;
-_L8:
-_L10:
 _L12:
-    _t13 = j > i;
-    IF _t13 GOTO _L11;
-    GOTO _L7;
-_L11:
+_L14:
+_L16:
+    _t17 = j > i;
+    IF _t17 GOTO _L15;
+    GOTO _L11;
+_L15:
     j = --j;
-    GOTO _L10;
+    GOTO _L14;
  EndFunc ;
 
 
@@ -194,6 +216,4 @@ __sub(x,y):
 _L1:
     LEAVE;
  EndFunc ;
-
-
 ```
