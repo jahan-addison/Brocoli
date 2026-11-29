@@ -2,7 +2,7 @@
 
 Each platform roughly inherits the same set of pure virtual classes, macros, and templates below to `visit` each IR instruction and construct machine code for X8664, ARM64, on Linux and BSD (Darwin).
 
-`ir::make_program` is the last target-agnostic step - the frame visitor runs once over the ITA and the object table from semantic analysis, then each platform's `emit()` (see `generator.cc` for x86-64 and ARM64) takes over:
+`ir::make_ir` is the last target-agnostic step - the frame visitor runs once over the ITA and the object table from semantic analysis, then each platform's `emit()` (see `generator.cc` for x86-64 and ARM64) takes over:
 
 ```mermaid
 flowchart LR

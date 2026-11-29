@@ -87,6 +87,8 @@ Instructions Statement_Builder::build_from_block_statement(Node const& node,
                 [&] { build_from_auto_statement(statement, instructions); },
             m::pattern | "extrn" =
                 [&] { build_from_extrn_statement(statement, instructions); },
+            m::pattern | "union" =
+                [&] { build_from_union_statement(statement, instructions); },
             m::pattern | "if" =
                 [&] {
                     auto [jump_instructions, if_instructions] =
@@ -530,13 +532,42 @@ void Statement_Builder::build_from_extrn_statement(Node const& node,
     for (auto& ident : left_child_node.array_range()) {
         auto name = ident["root"].to_string();
         if (context_.globals_.is_defined(name)) {
-            auto global_symbol = context_.globals_.get_pointer_by_name(name);
-            context_.symbols_.set_symbol_by_name(name, global_symbol);
-            instructions.emplace_back(make_quadruple(Instruction::GLOBL, name));
-
+            // is this a union extrn?
+            if (!context_.globals_.is_pointer(name)) {
+                auto global_symbol = context_.globals_.get_symbol_by_name(name);
+                auto union_symbol = std::get<std::string>(global_symbol.first);
+                if (context_.unions_.contains(union_symbol)) {
+                    instructions.emplace_back(
+                        make_quadruple(Instruction::GLOBL, name, union_symbol));
+                }
+            } else {
+                auto global_symbol =
+                    context_.globals_.get_pointer_by_name(name);
+                context_.symbols_.set_symbol_by_name(name, global_symbol);
+                instructions.emplace_back(
+                    make_quadruple(Instruction::GLOBL, name));
+            }
         } else {
             context_.ita_error("symbol not defined in global scope", name);
         }
+    }
+}
+
+/**
+ * @brief Symbol construction from union declaration statements
+ */
+void Statement_Builder::build_from_union_statement(Node const& node,
+    Instructions& instructions)
+{
+    credence_assert_equal(node["node"].to_string(), "statement");
+    credence_assert_equal(node["root"].to_string(), "union");
+    auto symbol = node["left"].to_string();
+    for (auto const& lvalue : node["right"].array_range()) {
+        auto name = lvalue["root"].to_string();
+        context_.symbols_.set_symbol_by_name(
+            name, language::literal::NULL_LITERAL);
+        instructions.emplace_back(
+            make_quadruple(Instruction::LOCL, name, symbol));
     }
 }
 

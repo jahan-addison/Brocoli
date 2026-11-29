@@ -29,21 +29,21 @@
  *
  *  Example:
  *
- *    auto program = ir::make_program(symbols, ast);
+ *    auto [objects, instructions] = ir::make_ir(symbols, ast);
  *
  *  Becomes:
  *
- *    program.objects        // the object table
- *    program.instructions   // the ITA instructions
+ *    objects        // the object table
+ *    instructions   // the ITA instructions
  *
  ****************************************************************************/
 
 namespace credence::ir {
 
 /**
- * @brief Object table and IR instructions of a compiled program
+ * @brief Object table and IR instructions of a program
  */
-struct Program
+struct IR_Context
 {
     Object_Table_PTR objects{};
     Instructions_PTR instructions{};
@@ -52,7 +52,7 @@ struct Program
 /**
  * @brief Create the IR of a program from its symbols and definitions
  */
-inline Program make_program(util::AST_Node const& symbols,
+inline IR_Context make_ir(util::AST_Node const& symbols,
     util::AST_Node const& ast)
 {
     auto objects = language::hir::Analyzer::build(symbols, ast);
@@ -69,7 +69,7 @@ inline void emit(std::ostream& os,
     util::AST_Node const& symbols,
     util::AST_Node const& ast)
 {
-    detail::emit(os, *make_program(symbols, ast).instructions);
+    detail::emit(os, *make_ir(symbols, ast).instructions);
 }
 
 } // namespace credence::ir

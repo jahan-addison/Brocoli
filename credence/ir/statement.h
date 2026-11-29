@@ -14,7 +14,7 @@
 #pragma once
 
 #include <credence/ir/branch.h>      // for Branch
-#include <credence/ir/context.h>     // for Context
+#include <credence/ir/context.h>     // for ITA_Context
 #include <credence/ir/instruction.h> // for Instructions, Quadruple
 #include <credence/util.h> // for AST_Node, CREDENCE_PRIVATE_UNLESS_TESTED
 #include <deque>           // for deque
@@ -87,7 +87,7 @@ class Statement_Builder
     using Branch_Instructions = detail::Branch::Branch_Instructions;
 
   public:
-    explicit Statement_Builder(detail::Context& context)
+    explicit Statement_Builder(detail::ITA_Context& context)
         : context_(context)
     {
     }
@@ -133,6 +133,8 @@ class Statement_Builder
     void build_from_auto_statement(
         Node const& node,
         Instructions& instructions);
+    void build_from_union_statement(
+        Node const& node, Instructions& instructions);
     void build_from_extrn_statement(
         Node const& node,
         Instructions& instructions);
@@ -163,7 +165,7 @@ class Statement_Builder
     }
 
   private:
-    detail::Context& context_;
+    detail::ITA_Context& context_;
 };
 
 } // namespace credence::ir

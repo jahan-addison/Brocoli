@@ -1,7 +1,7 @@
 #include <doctest/doctest.h> // for ResultBuilder, REQUIRE, TestCase
 
 #include <array>                   // for array
-#include <credence/ir/generator.h> // for make_program, emit
+#include <credence/ir/generator.h> // for make_ir, emit
 #include <credence/ir/ita.h>       // for Instruction, Quadruple, emit_to, emit
 #include <credence/ir/visitor.h>   // for Frame_Visitor
 #include <credence/language/hir/analyzer.h> // for Analyzer

@@ -1,6 +1,6 @@
 #include <doctest/doctest.h> // for ResultBuilder, CHECK, TestCase
 
-#include <credence/ir/generator.h> // for make_program, emit
+#include <credence/ir/generator.h> // for make_ir, emit
 #include <credence/ir/ita.h>       // for ITA
 #include <credence/language/literal.h> // for Value_Type, TYPE_LITERAL, Byte, NULL_L...
 #include <credence/language/parser.h>         // for Parser
@@ -1232,6 +1232,68 @@ _L1:
 
 __main():
  BeginFunc ;
+_L1:
+    LEAVE;
+ EndFunc ;
+
+)ita");
+}
+
+TEST_CASE_FIXTURE(ITA_Fixture, "ir/ita.cc: build_from_union_definition")
+{
+    using namespace credence;
+    auto ast = language::Parser::parse(
+        R"b(union value_t { integer 0, text "", pair (0, 0) };)b");
+    auto symbols = language::Symbol_Builder::build(ast);
+    auto ita = ITA_hoisted(symbols);
+    ita.build_from_union_definition(ast["left"][0]);
+
+    REQUIRE(ita.unions_.contains("value_t"));
+    auto& tags = ita.unions_.at("value_t");
+    CHECK(tags.is_defined("integer"));
+    CHECK(tags.is_defined("text"));
+    CHECK(tags.is_defined("pair"));
+    CHECK(tags.get_pointer_by_name("integer").size() == 1);
+    CHECK(tags.get_pointer_by_name("pair").size() == 2);
+    CHECK(language::literal::literal_to_string(
+              tags.get_pointer_by_name("integer").at(0)) == "(0:int:4)");
+}
+
+TEST_CASE_FIXTURE(ITA_Fixture, "ir/ita.cc: build_from_union_statement")
+{
+    using namespace credence;
+    auto ast = language::Parser::parse(
+        "union value_t { integer 0 };\nmain() { union value_t v, w; }");
+    auto statement = ast["left"][1]["right"]["left"][0];
+    credence::ir::Instructions instructions{};
+
+    ita_.statements().build_from_union_statement(statement, instructions);
+
+    CHECK(ita_.symbols_.is_defined("v"));
+    CHECK(ita_.symbols_.is_defined("w"));
+    REQUIRE(instructions.size() == 2);
+    REQUIRE(std::get<0>(instructions[0]) == credence::ir::Instruction::LOCL);
+    REQUIRE(std::get<1>(instructions[0]) == "v");
+    REQUIRE(std::get<2>(instructions[0]) == "value_t");
+    REQUIRE(std::get<1>(instructions[1]) == "w");
+    REQUIRE(std::get<2>(instructions[1]) == "value_t");
+}
+
+TEST_CASE("ir/ita.cc: union declarations")
+{
+    // a global union variable is a GLOBL, and a local one a LOCL, each with
+    // its union
+    REQUIRE(emit_ir_from_source(R"b(union value_t { integer 0, real 0.0f };
+union value_t last;
+main() {
+  auto x;
+  extrn last;
+  union value_t v;
+})b") == R"ita(__main():
+ BeginFunc ;
+    LOCL x;
+    GLOBL last value_t;
+    LOCL v value_t;
 _L1:
     LEAVE;
  EndFunc ;

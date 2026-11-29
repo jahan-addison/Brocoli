@@ -1,0 +1,1 @@
+unions are type checked, but not lowered in the IR and the backends

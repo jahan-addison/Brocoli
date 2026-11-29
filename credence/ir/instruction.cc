@@ -73,7 +73,11 @@ void detail::emit_to(std::ostream& os, Quadruple const& ita, bool indent)
         } else {
             if (indent)
                 os << "    ";
-            os << op << " " << std::get<1>(ita) << ";" << '\n';
+            if (not std::get<2>(ita).empty())
+                os << op << " " << std::get<1>(ita) << " " << std::get<2>(ita)
+                   << ";" << '\n';
+            else
+                os << op << " " << std::get<1>(ita) << ";" << '\n';
         }
     } else {
         if (indent) {

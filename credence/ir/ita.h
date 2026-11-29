@@ -13,7 +13,7 @@
 
 #pragma once
 
-#include <credence/ir/context.h>     // for Context
+#include <credence/ir/context.h>     // for ITA_Context
 #include <credence/ir/instruction.h> // for Instructions, Quadruple, emit_to
 #include <credence/ir/statement.h>   // for Statement_Builder
 #include <credence/symbol.h>         // for Symbol_Table
@@ -47,8 +47,10 @@
  *  __main():
  *   BeginFunc ;
  *    LOCL x;
- *    _t1 = (5:int:4) + (10:int:4);
- *    MOV x _t1;
+ *    _t2 = (5:int:4) + (10:int:4);
+ *    x = _t2;
+ *  _L1:
+ *    LEAVE;
  *   EndFunc ;
  *
  ****************************************************************************/
@@ -56,14 +58,10 @@
 namespace credence::ir {
 
 /**
- * @brief Instruction Tuple Abstraction of a program, the aggregate of its
- * context and statement builder
- *
- * The ITA translates the definitions of a program and each function, and the
- * statements of each function body are translated by its statement builder,
- * reached through `statements()`
+ * @brief Instruction Tuple Abstraction of a program's definitions, with a
+ * statement builder for each function body
  */
-class ITA : public detail::Context
+class ITA : public detail::ITA_Context
 {
   public:
     using Node = util::AST_Node;
@@ -72,12 +70,11 @@ class ITA : public detail::Context
   public:
     explicit ITA() = default;
     explicit ITA(Node const& internal_symbols)
-        : Context(internal_symbols)
+        : ITA_Context(internal_symbols)
     {
     }
 
-    // the statement builder refers to this object, so a copy or move would
-    // refer to its source's
+    // the statement builder refers to this object
     ITA(ITA const&) = delete;
     ITA& operator=(ITA const&) = delete;
     ITA(ITA&&) = delete;
@@ -92,8 +89,7 @@ class ITA : public detail::Context
 
   public:
     /**
-     * @brief Emit the instructions to an std::ostream, with a tab of
-     * indentation when indent is set
+     * @brief Emit the instructions to a std::ostream, tab-indented if set
      */
     inline void emit(std::ostream& os, bool indent = false)
     { // not constexpr until C++23
@@ -131,6 +127,7 @@ class ITA : public detail::Context
   CREDENCE_PRIVATE_UNLESS_TESTED:
     Instructions build_from_function_definition(Node const& node);
     void build_from_vector_definition(Node const& node);
+    void build_from_union_definition(Node const& node);
     void build_from_global_vector(std::string const& name,
         std::size_t size,
         Node const& values);

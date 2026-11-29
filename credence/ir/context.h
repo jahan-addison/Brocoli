@@ -16,6 +16,7 @@
 #include <credence/error.h>          // for credence_compile_error
 #include <credence/ir/branch.h>      // for Branch
 #include <credence/ir/instruction.h> // for Quadruple, make_temporary
+#include <credence/map.h>            // for Ordered_Map
 #include <credence/symbol.h>         // for Symbol_Table
 #include <credence/util.h>           // for AST_Node
 #include <easyjson.h>                // for JSON
@@ -26,8 +27,8 @@
  * ITA Context
  *
  * State shared by the ITA and its statement builder: the hoisted symbols,
- * the symbols of the current function, the globals, the temporary counter,
- * and the branch state.
+ * the symbols of the current function, the globals, the unions, the
+ * temporary counter, and the branch state.
  *
  *  Example:
  *
@@ -48,24 +49,24 @@ namespace credence::ir::detail {
 /**
  * @brief State shared by the ITA and its statement builder
  */
-class Context
+class ITA_Context
 {
   public:
     using Node = util::AST_Node;
 
   public:
-    explicit Context() = default;
-    explicit Context(Node const& internal_symbols)
+    explicit ITA_Context() = default;
+    explicit ITA_Context(Node const& internal_symbols)
         : internal_symbols_(internal_symbols)
     {
     }
 
     // the branch state refers to the temporary counter
-    Context(Context const&) = delete;
-    Context& operator=(Context const&) = delete;
-    Context(Context&&) = delete;
-    Context& operator=(Context&&) = delete;
-    ~Context() = default;
+    ITA_Context(ITA_Context const&) = delete;
+    ITA_Context& operator=(ITA_Context const&) = delete;
+    ITA_Context(ITA_Context&&) = delete;
+    ITA_Context& operator=(ITA_Context&&) = delete;
+    ~ITA_Context() = default;
 
   public:
     /**
@@ -97,12 +98,14 @@ class Context
     }
 
   public:
-    util::AST_Node internal_symbols_;
+    Node internal_symbols_;
     Symbol_Table<> symbols_{};
     Symbol_Table<> globals_{};
     int temporary{ 0 };
     int identifier{ 0 };
     Branch branch{ &temporary };
+
+    Ordered_Map<std::string, Symbol_Table<>> unions_{};
 };
 
 } // namespace credence::ir::detail
