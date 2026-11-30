@@ -829,31 +829,21 @@ Parser::Node Parser::parse_rvalue()
 }
 
 /**
- * @brief Parse an `is` expression's tag and the locals that bind its values,
- * NAME ( "(" NAME ( "," NAME ) * ")" ) ?
+ * @brief Parse an `is` expression's tag, NAME
  *
  *  Example:
  *
- *    data_t.list2(a, b)
+ *    data_t.list2
  *
  *  Becomes:
  *
- *    { node: union_tag, root: data_t.list2, left: [ lvalue a, lvalue b ] }
+ *    { node: union_tag, root: data_t.list2 }
  */
 Parser::Node Parser::parse_union_tag()
 {
     auto name =
         std::string(expect(Token_Type::IDENTIFIER, "a union tag").lexeme);
-    auto bindings = util::AST::array();
-    if (match(Token_Type::LPAREN)) {
-        do {
-            auto binding = std::string(
-                expect(Token_Type::IDENTIFIER, "an identifier").lexeme);
-            bindings.append(make_node("lvalue", json_string(binding)));
-        } while (match(Token_Type::COMMA));
-        expect(Token_Type::RPAREN, "')'");
-    }
-    return make_node("union_tag", json_string(name), bindings);
+    return make_node("union_tag", json_string(name));
 }
 
 /**

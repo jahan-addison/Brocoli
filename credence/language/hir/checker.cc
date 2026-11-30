@@ -255,8 +255,8 @@ Value Type_Checker::from_lvalue(LValue const& lvalue)
 /**
  * @brief Evaluate a union variable's tag
  *
- * A tag is its initial value's type. A tuple tag's values are read by binding
- * them to locals in an `is` expression.
+ * A tag is its initial value's type, and a tuple tag's values are read at a
+ * constant offset, each of its value's type.
  *
  *  Examples:
  *
@@ -264,23 +264,17 @@ Value Type_Checker::from_lvalue(LValue const& lvalue)
  *    union data_t m;
  *    m.ab;           // pointer to string
  *    m.cd;           // int
- *    m.list;         // not allowed, m is data_t.list(a, s) reads it
- *    m.list[0];      // not allowed, m is data_t.list(a, s) reads it
+ *    m.list[1];      // pointer to string
+ *    m.list;         // not allowed, list is a tuple
+ *    m.list[2];      // not allowed, list has 2 values
  *    m.xy;           // not allowed, xy is not a tag of data_t
  */
 Value Type_Checker::from_union_member(LValue const& lvalue)
 {
-    auto tag = credence::type::from_lvalue_offset(lvalue);
-    auto const& values = get_union_tag(tag);
-    if (values.size() != 1 or util::contains(lvalue, "["))
-        type_error(fmt::format("invalid union access, the values of tuple "
-                               "tag '{}' are read with an 'is' expression, "
-                               "e.g. '{} is <union>.{}(a, b)'",
-                       tag,
-                       tag.substr(0, tag.find('.')),
-                       tag.substr(tag.find('.') + 1)),
-            lvalue);
-    return Value{ values.front().storage, values.front().type };
+    auto const& values =
+        get_union_tag(credence::type::from_lvalue_offset(lvalue));
+    auto const& value = values[get_union_tag_index(lvalue, "access", lvalue)];
+    return Value{ value.storage, value.type };
 }
 
 /**
@@ -468,13 +462,7 @@ Value Type_Checker::from_is_expression(Data_Kind::Relation const& relation)
     auto const& lhs = unwrap(relation.second.front()->value);
     auto const& pattern = unwrap(relation.second.back()->value);
     auto lhs_symbol = get_symbol_from_expression(lhs);
-    // a binding tag is the tag and each local's lvalue
-    auto const* bindings = std::holds_alternative<Data_Kind::Function>(pattern)
-                               ? &std::get<Data_Kind::Function>(pattern).second
-                               : nullptr;
-    Data_Kind::Kind rhs = pattern;
-    if (bindings != nullptr)
-        rhs = std::get<Data_Kind::Function>(pattern).first;
+    auto const& rhs = pattern;
     auto rhs_symbol = get_symbol_from_expression(rhs);
     if (!std::holds_alternative<Data_Kind::LValue>(lhs) or
         not frame_.unions.contains(lhs_symbol))
@@ -493,49 +481,7 @@ Value Type_Checker::from_is_expression(Data_Kind::Relation const& relation)
                        label,
                        lhs_symbol),
             rhs_symbol);
-    if (bindings != nullptr)
-        bind_union_tag(rhs_symbol, *bindings);
     return Value{ Storage::SCALAR, "word" };
-}
-
-/**
- * @brief Assign a union tag's values to the locals of an `is` pattern
- *
- * Each value is assigned to its local, so a local takes its value's type, and a
- * string binds to a pointer
- *
- *  Examples:
- *
- *    union data_t { list (0, "") };
- *    auto n, *s, x;
- *    union data_t m;
- *    m is data_t.list(n, s);    // allowed, n is an int, s a string pointer
- *    m is data_t.list(n);       // not allowed, list has 2 values
- *    m is data_t.list(n, x);    // not allowed, x is not a pointer
- */
-void Type_Checker::bind_union_tag(LValue const& tag,
-    std::vector<Data_Kind::Pointer> const& bindings)
-{
-    auto label = tag.substr(0, tag.find('.'));
-    auto const& values =
-        unions_.at(label).tags.at(tag.substr(tag.find('.') + 1));
-    if (bindings.size() != values.size())
-        type_error(fmt::format("invalid 'is' expression, tag '{}' has {} "
-                               "values, and {} are bound",
-                       tag,
-                       values.size(),
-                       bindings.size()),
-            tag);
-    for (std::size_t index = 0; index < bindings.size(); index++) {
-        auto symbol = get_symbol_from_expression(bindings[index]->value);
-        if (!frame_.locals.contains(symbol))
-            type_error(fmt::format("invalid 'is' expression, '{}' is not a "
-                                   "local",
-                           symbol),
-                symbol);
-        auto const& value = values[index];
-        assign(symbol, Value{ value.storage, value.type }, tag);
-    }
 }
 
 /**
@@ -814,33 +760,9 @@ void Type_Checker::assign_to_union_member(LValue const& lvalue,
     Value const& rvalue,
     RValue const& symbol)
 {
-    auto member = credence::type::from_lvalue_offset(lvalue);
-    auto const& values = get_union_tag(member);
-    std::size_t index = 0;
-    if (util::contains(lvalue, "[")) {
-        auto offset = credence::type::from_decay_offset(lvalue);
-        if (values.size() == 1 or not util::is_numeric(offset))
-            type_error(fmt::format("invalid union assignment, '{}' is not a "
-                                   "constant offset of a tuple tag",
-                           lvalue),
-                symbol);
-        index = std::stoul(offset);
-        if (index >= values.size())
-            type_error(fmt::format("invalid union assignment, '{}' is out of "
-                                   "range of tuple tag '{}' with {} values",
-                           lvalue,
-                           member,
-                           values.size()),
-                symbol);
-    } else if (values.size() != 1)
-        type_error(fmt::format("invalid union assignment, tag '{}' is a tuple "
-                               "of {} values, and each value is assigned with "
-                               "'{}[<index>]'",
-                       lvalue,
-                       values.size(),
-                       lvalue),
-            symbol);
-    auto const& tag = values[index];
+    auto const& values =
+        get_union_tag(credence::type::from_lvalue_offset(lvalue));
+    auto const& tag = values[get_union_tag_index(lvalue, "assignment", symbol)];
     if (tag.storage == Storage::SCALAR and rvalue.storage == Storage::POINTER)
         type_error(fmt::format("invalid union assignment, left-hand-side '{}' "
                                "is not a pointer",
@@ -999,6 +921,56 @@ std::vector<Value> const& Type_Checker::get_union_tag(LValue const& lvalue)
                        label),
             lvalue);
     return definition.tags.at(tag);
+}
+
+/**
+ * @brief Get the index of a union tag's value, a tuple tag's constant offset
+ *
+ *  Examples:
+ *
+ *    union data_t { cd 0, list (0, "") };
+ *    union data_t m;
+ *    m.cd;           // 0
+ *    m.list[1];      // 1
+ *    m.list;         // not allowed, list is a tuple
+ *    m.list[2];      // not allowed, list has 2 values
+ *    m.list[i];      // not allowed, i is not a constant
+ */
+std::size_t Type_Checker::get_union_tag_index(LValue const& lvalue,
+    std::string_view usage,
+    RValue const& symbol)
+{
+    auto member = credence::type::from_lvalue_offset(lvalue);
+    auto const& values = get_union_tag(member);
+    if (!util::contains(lvalue, "[")) {
+        if (values.size() != 1)
+            type_error(fmt::format("invalid union {}, tag '{}' is a tuple of "
+                                   "{} values, and each value is at "
+                                   "'{}[<index>]'",
+                           usage,
+                           lvalue,
+                           values.size(),
+                           lvalue),
+                symbol);
+        return 0;
+    }
+    auto offset = credence::type::from_decay_offset(lvalue);
+    if (values.size() == 1 or not util::is_numeric(offset))
+        type_error(fmt::format("invalid union {}, '{}' is not a constant "
+                               "offset of a tuple tag",
+                       usage,
+                       lvalue),
+            symbol);
+    auto index = std::stoul(offset);
+    if (index >= values.size())
+        type_error(fmt::format("invalid union {}, '{}' is out of range of "
+                               "tuple tag '{}' with {} values",
+                       usage,
+                       lvalue,
+                       member,
+                       values.size()),
+            symbol);
+    return index;
 }
 
 /**

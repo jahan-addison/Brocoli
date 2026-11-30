@@ -119,7 +119,7 @@ ternary_expression      : rvalue "?" rvalue ":" rvalue
 
 is_expression           : lvalue "is" union_tag
 
-union_tag               : NAME ( "(" NAME ( "," NAME ) * ")" ) ?
+union_tag               : NAME
 
 relation_expression     : rvalue binary rvalue
 

@@ -28,12 +28,12 @@
 
 /****************************************************************************
  *
- * AST Lowering
+ * Lowering
  *
  * The second pass, Parser::AST_Node -> HIR
  *
  * The Parser produces a right-associative AST_Node tree with no real
- * operator precedence. AST_Lowering lowers that tree's expression nodes into
+ * operator precedence. Lowering turns that tree's expression nodes into
  * the HIR - a tree of the algebraic Data_Kind type from hir.h - checking
  * lvalues against declared storage along the way. Statement and
  * non-expression nodes are out of scope here - Shunting_Yard (precedence.h)
@@ -56,7 +56,7 @@
 
 namespace credence::language {
 
-// when set, AST_Lowering::lower prints the HIR of each expression here, as a
+// when set, Lowering::lower prints the HIR of each expression here, as a
 // tree when hir_dump_tree is set, and on one line otherwise
 inline std::ostream* hir_dump_stream = nullptr;
 inline bool hir_dump_tree = false;
@@ -70,13 +70,13 @@ void dump_hir(hir::Data_Kind::Kind const& kind);
  *
  * See hir.h for details.
  */
-class AST_Lowering
+class Lowering
 {
 
   public:
-    AST_Lowering(AST_Lowering const&) = delete;
-    AST_Lowering& operator=(AST_Lowering const&) = delete;
-    ~AST_Lowering() = default;
+    Lowering(Lowering const&) = delete;
+    Lowering& operator=(Lowering const&) = delete;
+    ~Lowering() = default;
 
   public:
     using Data_Kind = hir::Data_Kind;
@@ -85,14 +85,14 @@ class AST_Lowering
     using Parameters = std::vector<Data_Kind::Pointer>;
 
   public:
-    explicit AST_Lowering(util::AST_Node const& internal_symbols,
+    explicit Lowering(util::AST_Node const& internal_symbols,
         Symbol_Table<> const& symbols = {})
         : internal_symbols_(internal_symbols)
         , symbols_(symbols)
     {
     }
 
-    explicit AST_Lowering(util::AST_Node const& internal_symbols,
+    explicit Lowering(util::AST_Node const& internal_symbols,
         Symbol_Table<> const& symbols,
         Symbol_Table<> const& globals)
         : internal_symbols_(internal_symbols)
@@ -107,7 +107,7 @@ class AST_Lowering
         Symbol_Table<> const& symbols = {},
         Symbol_Table<> const& globals = {})
     {
-        auto lowering = AST_Lowering{ internals, symbols, globals };
+        auto lowering = Lowering{ internals, symbols, globals };
         auto lowered = lowering.lower_from_node(node);
         if (hir_dump_stream)
             dump_hir(lowered.value);
@@ -209,7 +209,7 @@ inline hir::Data_Kind::Pointer lower_node_to_hir(util::AST_Node const& node,
     Symbol_Table<> const& globals = {})
 {
     return std::make_shared<hir::Data_Kind>(
-        AST_Lowering::lower(node, internals, symbols, globals));
+        Lowering::lower(node, internals, symbols, globals));
 }
 
 } // namespace language

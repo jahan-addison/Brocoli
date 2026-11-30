@@ -16,7 +16,7 @@ flowchart LR
     C -->|ir/ita.cc| D(ITA)
     H --> D
     D --> G(IR instruction)
-    D -.->|ir/temporary.cc| E(AST_Lowering)
+    D -.->|ir/temporary.cc| E(Lowering)
     E -.->|HIR| F(Shunting_Yard)
     F -.->|queue| G
 
@@ -32,10 +32,10 @@ flowchart LR
     style T fill:#2d2d2d,stroke:#888,color:#fff
 ```
 
-`AST_Lowering` and the `Shunting_Yard` virtual stack machine only ever see rvalue expressions. The ITA's `Statement_Builder` in [`ir/statement.cc`](/credence/ir/statement.cc) walks the full `AST_Node` tree, statement by statement, and hands each expression to `AST_Lowering` then `Shunting_Yard` to get a queue back. Before the IR, [semantic analysis](#semantic-analysis) walks the same tree.
+`Lowering` and the `Shunting_Yard` virtual stack machine only ever see rvalue expressions. The ITA's `Statement_Builder` in [`ir/statement.cc`](/credence/ir/statement.cc) walks the full `AST_Node` tree, statement by statement, and hands each expression to `Lowering` then `Shunting_Yard` to get a queue back. Before the IR, [semantic analysis](#semantic-analysis) walks the same tree.
 
 
-In hindsight, the AST_Lowering <-> Shunting_Yard pair is a replacement for Pratt Parsing.
+In hindsight, the Lowering <-> Shunting_Yard pair is a replacement for Pratt Parsing.
 
 
 ## Lexer
@@ -80,31 +80,24 @@ main() {
 
 ```json
 {
-    "node"
-        : "relation_expression"
-        , "root"
-        : ["<"]
-        , "left"
-        : { "node" : "integer_literal", "root" : 5 }
-        , "right":
-    {
-        "node"
-            : "ternary_expression"
-            , "root"
-            : { "node" : "integer_literal", "root" : 4 }
-            , "left"
-            : { "node" : "integer_literal", "root" : 10 }
-            , "right" : { "node" : "integer_literal", "root" : 1 }
+    "node": "relation_expression",
+    "root": ["<"],
+    "left": { "node": "integer_literal", "root": 5 },
+    "right": {
+        "node": "ternary_expression",
+        "root": { "node": "integer_literal", "root": 4 },
+        "left": { "node": "integer_literal", "root": 10 },
+        "right": { "node": "integer_literal", "root": 1 }
     }
 }
 ```
 
-Semantically this is `(5 < 4) ? 10 : 1`, but structurally the `4` that completes the `<` comparison ends up as the ternary node's `root`, not as the relation's own `right` operand. This isn't a design choice - it's what a 1-token-lookahead parser does when it sees `?` before it's reduced `<`. [`ast_lowering.h`](/credence/language/ast_lowering.h)'s `from_relation_expression_node` already has a branch that unwinds exactly this structure back into `(condition) ? then : else`.
+Semantically this is `(5 < 4) ? 10 : 1`, but structurally the `4` that completes the `<` comparison ends up as the ternary node's `root`, not as the relation's own `right` operand. This isn't a design choice - it's what a 1-token-lookahead parser does when it sees `?` before it's reduced `<`. [`lowering.h`](/credence/language/lowering.h)'s `from_relation_expression_node` already has a branch that unwinds exactly this structure back into `(condition) ? then : else`.
 
 ### Other Weirdness
 
 * A label with whitespace before its `:` (`loop :`) keeps that whitespace as part of its name. The original grammar lexed a label as a single regex token (`NAME [\s]* ":"`) and built its name by slicing off only the trailing `:`, so whatever whitespace preceded it survives.
-* A char literal that is exactly one whitespace character (`' '`) keeps its surrounding quotes in `root`; every other char literal strips them. The original grammar had a second, redundant-looking rule matching a quoted space that never went through the same quote-stripping path as the general case. [`ast_lowering.h`](/credence/language/ast_lowering.h) takes the character inside the quotes, so `' '` is a space.
+* A char literal that is exactly one whitespace character (`' '`) keeps its surrounding quotes in `root`; every other char literal strips them. The original grammar had a second, redundant-looking rule matching a quoted space that never went through the same quote-stripping path as the general case. [`lowering.h`](/credence/language/lowering.h) takes the character inside the quotes, so `' '` is a space.
 * Consecutive expression-statements (`x = 1; y = 2;`) merge into a single `rvalue_statement` node rather than two separate statements, because `expression+` is embedded inside the `rvalue_statement` rule itself, not at the statement-list level above it.
 
 ## Unions
@@ -124,37 +117,32 @@ main() {
 
 ```json
 {
-    "node"
-        : "union_definition"
-        , "root"
-        : "value"
-        , "left" : [
-            {
-                "node" : "tag",
-                "root" : "real",
-                "left" : [ { "node" : "float_literal", "root" : 0.0 } ]
-            },
-            {
-                "node" : "tag",
-                "root" : "pair",
-                "left" : [
-                    { "node" : "integer_literal", "root" : 0 },
-                    { "node" : "integer_literal", "root" : 0 }
-                ]
-            }
-        ]
+    "node": "union_definition",
+    "root": "value",
+    "left": [
+        {
+            "node": "tag",
+            "root": "real",
+            "left": [{ "node": "float_literal", "root": 0.0 }]
+        },
+        {
+            "node": "tag",
+            "root": "pair",
+            "left": [
+                { "node": "integer_literal", "root": 0 },
+                { "node": "integer_literal", "root": 0 }
+            ]
+        }
+    ]
 }
 ```
 
 ```json
 {
-    "node"
-        : "statement"
-        , "root"
-        : "union"
-        , "left"
-        : "value"
-        , "right" : [ { "node" : "lvalue", "root" : "v" } ]
+    "node": "statement",
+    "root": "union",
+    "left": "value",
+    "right": [{ "node": "lvalue", "root": "v" }]
 }
 ```
 
@@ -162,43 +150,33 @@ main() {
 * A `union` statement, or a `union` declaration at the top level, declares variables of a union type, and each variable holds one tag at a time
 * `v is value.real` tests the active tag of `v`. An identifier may contain `.`, so `v.real` and `value.real` are each a single identifier to the lexer
 
-The right-hand-side of `is` is a `union_tag` node - the tag, and the locals its values are bound to, if any. A binary operator after the tag takes the `is` expression as its left-hand-side.
+The right-hand-side of `is` is a `union_tag` node, the tag. A binary operator after the tag takes the `is` expression as its left-hand-side.
 
 ```C
-if (v is value.pair(a, b) && a > 0) {
+if (v is value.pair && v.pair[0] > 0) {
     ...
 }
 ```
 
 ```json
 {
-    "node"
-        : "relation_expression"
-        , "root"
-        : ["&&"]
-        , "left"
-        : {
-            "node" : "is_expression",
-            "root" : ["is"],
-            "left" : { "node" : "lvalue", "root" : "v" },
-            "right" : {
-                      "node" : "union_tag",
-                      "root" : "value.pair",
-                      "left" : [
-                    { "node" : "lvalue", "root" : "a" },
-                      { "node" : "lvalue", "root" : "b" }
-                ]
-            }
+    "node": "relation_expression",
+    "root": ["&&"],
+    "left": {
+        "node": "is_expression",
+        "root": ["is"],
+        "left": { "node": "lvalue", "root": "v" },
+        "right": { "node": "union_tag", "root": "value.pair" }
     },
-          "right":
-    {
-        "node"
-            : "relation_expression"
-            , "root"
-            : [">"]
-            , "left"
-            : { "node" : "lvalue", "root" : "a" }
-            , "right" : { "node" : "integer_literal", "root" : 0 }
+    "right": {
+        "node": "relation_expression",
+        "root": [">"],
+        "left": {
+            "node": "vector_lvalue",
+            "root": "v.pair",
+            "left": { "node": "integer_literal", "root": 0 }
+        },
+        "right": { "node": "integer_literal", "root": 0 }
     }
 }
 ```
@@ -209,7 +187,7 @@ if (v is value.pair(a, b) && a > 0) {
 
 The table also has an entry for each union definition, `union_definition`, each global variable, `variable_declaration`, and each global union variable, `union_declaration`, with the label of its union in `union`.
 
-This is not the `Symbol_Table` template in [`symbol.h`](/credence/symbol.h). That one maps lvalues to their `Literal` per scope, local and global, while `Symbol_Builder` builds the program-wide table handed to `AST_Lowering` and the IR.
+This is not the `Symbol_Table` template in [`symbol.h`](/credence/symbol.h). That one maps lvalues to their `Literal` per scope, local and global, while `Symbol_Builder` builds the program-wide table handed to `Lowering` and the IR.
 
 ## Literal
 
@@ -241,9 +219,9 @@ Symbol(LValue("x"),
 
 An `is` expression is a `Relation` of `R_IS`. Its right-hand-side is the `LValue` of the tag, `data_t.ab`, or a `Function` of the tag and the lvalue of each local it binds, `data_t.list(a, b)`.
 
-## AST Lowering
+## Lowering
 
-[`ast_lowering.h`](/credence/language/ast_lowering.h)'s `AST_Lowering` lowers an expression `AST_Node` built by `parser.cc` into the HIR - the second pass over that expression, after the parser's own tree pass. It checks symbol and value category correctness against storage devices, such as that all lvalues were declared with `auto` or `extrn`.
+[`lowering.h`](/credence/language/lowering.h)'s `Lowering` turns an expression `AST_Node` built by `parser.cc` into the HIR - the second pass over that expression, after the parser's own tree pass. It checks symbol and value category correctness against storage devices, such as that all lvalues were declared with `auto` or `extrn`.
 
 ## Shunting Yard
 
@@ -282,7 +260,7 @@ Its rules:
 * A parameter that any call passes a pointer, a string, or an element of `argv` is a pointer, even when it isn't declared `*name`. Each call is recorded, and after every function is built the pointer is propagated to the parameters passed to other functions, so `show(s) { print2(s); }` makes both `s` and the parameter of `print2` pointers
 * A global variable, `unit 10;`, is a vector of one element, and is declared in a function with `extrn`, as any global. A global variable with no initial value, `unit;`, is the zero of the type of its first assignment
 * A tag of a union is the type of its initial value, and a tag with a list of values is a tuple of their types. An assignment to a tag of a union variable, `m.ll = 5.555f;`, must be the type of the tag
-* Each value of a tuple tag is assigned at a constant offset, `m.list[1] = "hi";`, and the values of a tuple tag are read by binding them to locals in an `is` expression, `m is data_t.list(n, s)`. Each local is assigned its value, so a local bound to a string is a pointer
+* Each value of a tuple tag is assigned and read at a constant offset, `m.list[1] = "hi";`, and is the type of its value
 * The left-hand-side of an `is` expression is a union variable, and the right-hand-side is a tag of its union, so `m is data_t.ab` is an error when `m` is not a `data_t`
 * A global union variable, `union data_t k;`, is declared in a function with `extrn`, as any global
 
@@ -296,34 +274,37 @@ add(a, b) {
 
 ```json
 {
-    "node"
-        : "program"
-        , "root"
-        : "root"
-        , "left"
-        : [ {
-            "node" : "function_definition",
-            "root" : "add",
-            "left" : [
-                { "node" : "lvalue", "root" : "a" },
-                { "node" : "lvalue", "root" : "b" }
+    "node": "program",
+    "root": "root",
+    "left": [
+        {
+            "node": "function_definition",
+            "root": "add",
+            "left": [
+                { "node": "lvalue", "root": "a" },
+                { "node": "lvalue", "root": "b" }
             ],
-            "right" : {
-                "node" : "statement",
-                "root" : "block",
-                "left" : [ {
-                    "node" : "statement",
-                    "root" : "return",
-                    "left" : [ {
-                        "node" : "relation_expression",
-                        "root" : ["+"],
-                        "left" : { "node" : "lvalue", "root" : "a" },
-                        "right" : { "node" : "lvalue", "root" : "b" }
-                    } ]
-                } ]
+            "right": {
+                "node": "statement",
+                "root": "block",
+                "left": [
+                    {
+                        "node": "statement",
+                        "root": "return",
+                        "left": [
+                            {
+                                "node": "relation_expression",
+                                "root": ["+"],
+                                "left": { "node": "lvalue", "root": "a" },
+                                "right": { "node": "lvalue", "root": "b" }
+                            }
+                        ]
+                    }
+                ]
             }
-        } ],
-          "right" : []
+        }
+    ],
+    "right": []
 }
 ```
 

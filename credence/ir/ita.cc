@@ -13,21 +13,21 @@
 
 #include <credence/ir/ita.h>
 
-#include <credence/error.h>        // for assert_equal_impl, credence_...
-#include <credence/ir/temporary.h> // for ast_to_ita_instructions
-#include <credence/language/ast_lowering.h> // for AST_Lowering
+#include <credence/error.h>            // for assert_equal_impl, credence_...
+#include <credence/ir/temporary.h>     // for ast_to_ita_instructions
 #include <credence/language/hir/hir.h> // for data_kind_to_string, get_kind_name
 #include <credence/language/literal.h> // for WORD_LITERAL, NULL_LITERAL
-#include <credence/symbol.h>           // for Symbol_Table
-#include <credence/types.h>            // for get_unary_operator, is_unary...
-#include <credence/util.h>             // for range_contains, AST_Node
-#include <easyjson.h>                  // for JSON
-#include <fmt/format.h>                // for format
-#include <initializer_list>            // for initializer_list
-#include <matchit.h>                   // for pattern, PatternHelper, Patt...
-#include <memory>                      // for shared_ptr
-#include <utility>                     // for get, pair, cmp_not_equal
-#include <variant>                     // for monostate, get, variant
+#include <credence/language/lowering.h> // for Lowering
+#include <credence/symbol.h>            // for Symbol_Table
+#include <credence/types.h>             // for get_unary_operator, is_unary...
+#include <credence/util.h>              // for range_contains, AST_Node
+#include <easyjson.h>                   // for JSON
+#include <fmt/format.h>                 // for format
+#include <initializer_list>             // for initializer_list
+#include <matchit.h>                    // for pattern, PatternHelper, Patt...
+#include <memory>                       // for shared_ptr
+#include <utility>                      // for get, pair, cmp_not_equal
+#include <variant>                      // for monostate, get, variant
 
 namespace credence::ir {
 
@@ -220,7 +220,7 @@ void ITA::build_from_union_definition(Node const& node)
         std::string tag_name = tag["root"].to_string();
         language::literal::Array values{};
         for (auto const& tag_value : tag["left"].array_range()) {
-            auto rvalue = language::AST_Lowering::lower(
+            auto rvalue = language::Lowering::lower(
                 tag_value, internal_symbols_, symbols_, globals_);
             auto typed_rvalue =
                 std::get<language::literal::Literal>(rvalue.value);
@@ -255,7 +255,7 @@ void ITA::build_from_global_vector(std::string const& name,
 
     globals_.set_symbol_by_name(name, values_at);
     for (auto& child_node : right_child_node.array_range()) {
-        auto rvalue = language::AST_Lowering::lower(
+        auto rvalue = language::Lowering::lower(
             child_node, internal_symbols_, symbols_, globals_);
         auto typed_rvalue = std::get<language::literal::Literal>(rvalue.value);
         values_at.emplace_back(typed_rvalue);

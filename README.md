@@ -176,8 +176,7 @@ main() {
 * An assignment to a tag, `v.real = 2.5f;`, makes it the active tag of `v`
 * `v is value.real` is true when `real` is the active tag of `v`
 * A tag may only be assigned a value of its type
-* Each value of a tuple tag is assigned at its offset, `v.pair[0] = 1;`
-* `v is value.pair(a, b)` is true when `pair` is the active tag of `v`, and assigns its values to the locals `a` and `b`
+* Each value of a tuple tag is assigned and read at its offset, `v.pair[0] = 1;`
 
 See details [here](/credence/language/README.md#unions).
 

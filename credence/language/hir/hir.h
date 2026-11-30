@@ -28,16 +28,14 @@
  *
  * High level intermediate representation
  *
- * The HIR is a tree of Data_Kind nodes. AST_Lowering (ast_lowering.h)
+ * The HIR is a tree of Data_Kind nodes. Lowering (lowering.h)
  * lowers the Parser's AST_Node expressions into it, and Shunting_Yard
  * (precedence.h) orders it into a queue for the IR.
  *
  * Data_Kind::Kind is the algebraic sum of every kind of expression the
  * rest of the compiler operates on - Literal, Array, Symbol, Unary,
  * Relation, Function, and LValue. The leaves are the
- * ( Value : Type : Size ) tuple from literal.h. An `is` pattern that binds
- * the values of a tag, `m is data_t.list(a, b)`, is a Function of the tag
- * and the lvalue of each local.
+ * ( Value : Type : Size ) tuple from literal.h.
  *
  *  Example:
  *

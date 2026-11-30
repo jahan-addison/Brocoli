@@ -76,7 +76,6 @@
               },
               "node": "is_expression",
               "right": {
-                "left": [],
                 "node": "union_tag",
                 "root": "data_t.ab"
               },
@@ -127,16 +126,6 @@
                 },
                 "node": "is_expression",
                 "right": {
-                  "left": [
-                    {
-                      "node": "lvalue",
-                      "root": "n"
-                    },
-                    {
-                      "node": "lvalue",
-                      "root": "s"
-                    }
-                  ],
                   "node": "union_tag",
                   "root": "data_t.list"
                 },
@@ -147,8 +136,12 @@
               "node": "relation_expression",
               "right": {
                 "left": {
-                  "node": "lvalue",
-                  "root": "n"
+                  "left": {
+                    "node": "integer_literal",
+                    "root": 0
+                  },
+                  "node": "vector_lvalue",
+                  "root": "m.list"
                 },
                 "node": "relation_expression",
                 "right": {

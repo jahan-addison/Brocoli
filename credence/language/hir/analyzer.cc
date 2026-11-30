@@ -13,8 +13,8 @@
 
 #include "analyzer.h"
 
-#include "../ast_lowering.h"       // for AST_Lowering
 #include "../literal.h"            // for Literal, NULL_LITERAL
+#include "../lowering.h"           // for Lowering
 #include "checker.h"               // for Type_Checker, Value
 #include "hir.h"                   // for data_kind_to_string
 #include <credence/error.h>        // for throw_compiletime_error
@@ -207,8 +207,8 @@ void Analyzer::build_global_vector(Label const& name,
 
     globals_.set_symbol_by_name(name, values_at);
     for (auto& child_node : right_child_node.array_range()) {
-        auto rvalue = AST_Lowering::lower(
-            child_node, hoisted_symbols_, symbols_, globals_);
+        auto rvalue =
+            Lowering::lower(child_node, hoisted_symbols_, symbols_, globals_);
         values_at.emplace_back(std::get<literal::Literal>(rvalue.value));
     }
     globals_.set_symbol_by_name(name, values_at);
@@ -251,8 +251,8 @@ void Analyzer::build_from_union_definition(Node const& node)
                 name);
         auto& values = definition.tags[label];
         for (auto& constant : tag["left"].array_range()) {
-            auto rvalue = AST_Lowering::lower(
-                constant, hoisted_symbols_, symbols_, globals_);
+            auto rvalue =
+                Lowering::lower(constant, hoisted_symbols_, symbols_, globals_);
             values.emplace_back(checking::get_value_from_literal(
                 std::get<literal::Literal>(rvalue.value)));
         }
@@ -659,9 +659,8 @@ void Analyzer::build_from_return_statement(Node const& node)
     };
     for (auto it = expressions.begin(); it != expressions.end() - 1; it++)
         checker.from_expression(
-            AST_Lowering::lower(*it, hoisted_symbols_, symbols_, globals_)
-                .value);
-    checker.from_return_expression(AST_Lowering::lower(
+            Lowering::lower(*it, hoisted_symbols_, symbols_, globals_).value);
+    checker.from_return_expression(Lowering::lower(
         expressions.back(), hoisted_symbols_, symbols_, globals_)
             .value);
 }
@@ -685,8 +684,8 @@ Value Analyzer::from_expression_node(Node const& node)
         get_stack_frame(), vectors_, unions_, hoisted_symbols_, &call_arguments_
     };
     for (auto const& expression : get_expression_nodes(node))
-        value = checker.from_expression(AST_Lowering::lower(
-            expression, hoisted_symbols_, symbols_, globals_)
+        value = checker.from_expression(
+            Lowering::lower(expression, hoisted_symbols_, symbols_, globals_)
                 .value);
     return value;
 }

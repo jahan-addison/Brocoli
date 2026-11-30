@@ -108,7 +108,7 @@ TEST_CASE("parser.cc: top-level union declarations, before and after a "
     SETUP_PARSE_FIXTURE_AND_TEST_AST("union_declaration");
 }
 
-TEST_CASE("parser.cc: is expressions, with a union tag and its bindings")
+TEST_CASE("parser.cc: is expressions, with a union tag")
 {
     SETUP_PARSE_FIXTURE_AND_TEST_AST("is_expression");
 }

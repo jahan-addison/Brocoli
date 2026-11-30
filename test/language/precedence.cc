@@ -1,8 +1,8 @@
 #include <doctest/doctest.h> // for ResultBuilder, CHECK, TestCase, TEST_CASE
 
-#include <credence/language/ast_lowering.h> // for AST_Lowering
-#include <credence/language/hir/hir.h>      // for make_kind_pointer
-#include <credence/language/literal.h>      // for Literal, NULL_LITERAL
+#include <credence/language/hir/hir.h>  // for make_kind_pointer
+#include <credence/language/literal.h>  // for Literal, NULL_LITERAL
+#include <credence/language/lowering.h> // for Lowering
 
 #include <credence/language/precedence.h> // for queue_from_expression_operands, queue_of_...
 
@@ -43,7 +43,7 @@ TEST_CASE("precedence.cc: queue_from_expression_operands")
     obj["functions"] =
         credence::test::load_json_fixture("language/precedence/functions");
 
-    language::AST_Lowering lowering{ obj };
+    language::Lowering lowering{ obj };
     language::literal::Literal null = language::literal::NULL_LITERAL;
     lowering.symbols_.table_.emplace("x", null);
     lowering.symbols_.table_.emplace("double", null);

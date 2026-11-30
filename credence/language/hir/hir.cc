@@ -25,7 +25,7 @@
  *
  * High level intermediate representation
  *
- * The HIR is a tree of Data_Kind nodes. AST_Lowering (ast_lowering.h)
+ * The HIR is a tree of Data_Kind nodes. Lowering (lowering.h)
  * lowers the Parser's AST_Node expressions into it, and Shunting_Yard
  * (precedence.h) orders it into a queue for the IR.
  *

@@ -1,18 +1,18 @@
 #include <doctest/doctest.h> // for ResultBuilder, CHECK, TestCase
 
-#include <credence/language/ast_lowering.h> // for AST_Lowering
-#include <credence/language/hir/hir.h>      // for Data_Kind
-#include <credence/language/literal.h>      // for Literal, NULL_LITERAL, lit...
-#include <credence/symbol.h>                // for Symbol_Table
-#include <deque>                            // for deque
-#include <easyjson.h>                       // for JSON
-#include <map>                              // for map
-#include <memory>                           // for shared_ptr
-#include <string>                           // for basic_string, string
-#include <test/fixture.h>                   // for load_json_fixture
-#include <tuple>                            // for get, tie
-#include <utility>                          // for pair, make_pair, get
-#include <variant>                          // for get, monostate
+#include <credence/language/hir/hir.h>  // for Data_Kind
+#include <credence/language/literal.h>  // for Literal, NULL_LITERAL, lit...
+#include <credence/language/lowering.h> // for Lowering
+#include <credence/symbol.h>            // for Symbol_Table
+#include <deque>                        // for deque
+#include <easyjson.h>                   // for JSON
+#include <map>                          // for map
+#include <memory>                       // for shared_ptr
+#include <string>                       // for basic_string, string
+#include <test/fixture.h>               // for load_json_fixture
+#include <tuple>                        // for get, tie
+#include <utility>                      // for pair, make_pair, get
+#include <variant>                      // for get, monostate
 
 using namespace credence;
 using namespace credence::language::type;
@@ -32,13 +32,13 @@ struct Fixture
     ~Fixture() = default;
 };
 
-TEST_CASE("ast_lowering.cc: AST_Lowering::lower_from_node")
+TEST_CASE("lowering.cc: Lowering::lower_from_node")
 {
     credence::util::AST_Node obj;
     using std::get;
     obj["test"] =
         credence::test::load_json_fixture("language/lowering/lower_from_node");
-    auto temp = language::AST_Lowering(obj);
+    auto temp = language::Lowering(obj);
     credence::language::literal::Literal null = language::literal::NULL_LITERAL;
 
     temp.symbols_.table_.emplace("x", null);
@@ -51,13 +51,13 @@ TEST_CASE("ast_lowering.cc: AST_Lowering::lower_from_node")
     }
 }
 
-TEST_CASE("ast_lowering.cc: AST_Lowering::function_expression")
+TEST_CASE("lowering.cc: Lowering::function_expression")
 {
     credence::util::AST_Node obj;
     using std::get;
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/function_expression");
-    auto temp = language::AST_Lowering(obj);
+    auto temp = language::Lowering(obj);
     credence::language::literal::Literal null = language::literal::NULL_LITERAL;
 
     temp.symbols_.table_.emplace("x", null);
@@ -80,13 +80,13 @@ TEST_CASE("ast_lowering.cc: AST_Lowering::function_expression")
               .first == "z");
 }
 
-TEST_CASE("ast_lowering.cc: AST_Lowering::evaluated_expression")
+TEST_CASE("lowering.cc: Lowering::evaluated_expression")
 {
     credence::util::AST_Node obj;
     using std::get;
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/evaluated_expression");
-    auto temp = language::AST_Lowering(obj);
+    auto temp = language::Lowering(obj);
     credence::language::literal::Literal null = language::literal::NULL_LITERAL;
 
     temp.symbols_.table_.emplace("x", null);
@@ -104,12 +104,12 @@ TEST_CASE("ast_lowering.cc: AST_Lowering::evaluated_expression")
           "*x");
 }
 
-TEST_CASE("ast_lowering.cc: AST_Lowering::from_relation_expression")
+TEST_CASE("lowering.cc: Lowering::from_relation_expression")
 {
     credence::util::AST_Node obj;
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/relation_expression");
-    auto temp = language::AST_Lowering(obj);
+    auto temp = language::Lowering(obj);
     credence::language::literal::Literal null = language::literal::NULL_LITERAL;
 
     std::vector<credence::language::hir::Data_Kind::Pointer> arguments{};
@@ -219,12 +219,12 @@ TEST_CASE("ast_lowering.cc: AST_Lowering::from_relation_expression")
                   .first) == 10);
 }
 
-TEST_CASE("ast_lowering.cc: AST_Lowering::from_unary_expression")
+TEST_CASE("lowering.cc: Lowering::from_unary_expression")
 {
     credence::util::AST_Node obj;
     obj["test"] =
         credence::test::load_json_fixture("language/lowering/unary_expression");
-    auto temp = language::AST_Lowering(obj);
+    auto temp = language::Lowering(obj);
 
     credence::language::literal::Literal null = language::literal::NULL_LITERAL;
 
@@ -292,14 +292,13 @@ TEST_CASE("ast_lowering.cc: AST_Lowering::from_unary_expression")
               .first == "x");
 }
 
-TEST_CASE_FIXTURE(Fixture,
-    "ast_lowering.cc: AST_Lowering::from_assignment_expression")
+TEST_CASE_FIXTURE(Fixture, "lowering.cc: Lowering::from_assignment_expression")
 {
     credence::util::AST_Node obj;
     obj["symbols"] = assignment_symbol_table;
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/assignment_expression");
-    auto temp = language::AST_Lowering(obj["symbols"]);
+    auto temp = language::Lowering(obj["symbols"]);
     // no declaration with `auto' or `extern', should throw
     CHECK_THROWS(temp.from_assignment_expression_node(obj["test"]));
 
@@ -325,17 +324,17 @@ TEST_CASE_FIXTURE(Fixture,
           assigned_type);
 }
 
-TEST_CASE_FIXTURE(Fixture, "ast_lowering.cc: AST_Lowering::is_symbol")
+TEST_CASE_FIXTURE(Fixture, "lowering.cc: Lowering::is_symbol")
 {
     credence::util::AST_Node obj;
     obj["symbols"] = assignment_symbol_table;
     obj["test"] =
         credence::util::AST_Node::load(R"({"node": "lvalue", "root": "x"})");
-    auto temp = language::AST_Lowering(obj["test"]);
+    auto temp = language::Lowering(obj["test"]);
     // not declared with `auto' or `extern', should throw
     CHECK(temp.is_symbol(obj["test"]) == false);
 
-    auto temp2 = language::AST_Lowering(obj["symbols"]);
+    auto temp2 = language::Lowering(obj["symbols"]);
     CHECK(temp2.is_symbol(obj["test"]) == false);
 
     credence::language::literal::Literal value_type =
@@ -344,12 +343,12 @@ TEST_CASE_FIXTURE(Fixture, "ast_lowering.cc: AST_Lowering::is_symbol")
     CHECK(temp2.is_symbol(obj["test"]) == true);
 }
 
-TEST_CASE("ast_lowering.cc: AST_Lowering::from_lvalue_expression")
+TEST_CASE("lowering.cc: Lowering::from_lvalue_expression")
 {
     credence::util::AST_Node obj;
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/lvalue_expression");
-    auto temp = language::AST_Lowering(obj);
+    auto temp = language::Lowering(obj);
     credence::language::literal::Literal empty_value =
         std::make_pair('0', std::make_pair("byte", 50));
     auto lvalues = obj["test"].to_deque();
@@ -370,13 +369,13 @@ TEST_CASE("ast_lowering.cc: AST_Lowering::from_lvalue_expression")
     CHECK(test3.second == empty_value);
 }
 
-TEST_CASE("ast_lowering.cc: AST_Lowering::from_indirect_identifier")
+TEST_CASE("lowering.cc: Lowering::from_indirect_identifier")
 {
     credence::util::AST_Node obj;
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/indirect_identifier");
 
-    auto temp = language::AST_Lowering(obj["test"]);
+    auto temp = language::Lowering(obj["test"]);
     CHECK_THROWS(temp.from_indirect_identifier_node(obj["test"]));
     credence::language::literal::Literal value =
         std::make_pair('0', std::make_pair("byte", 50));
@@ -384,13 +383,13 @@ TEST_CASE("ast_lowering.cc: AST_Lowering::from_indirect_identifier")
     auto test = temp.from_indirect_identifier_node(obj["test"]);
     CHECK(test == value);
 }
-TEST_CASE("ast_lowering.cc: AST_Lowering::from_vector_identifier")
+TEST_CASE("lowering.cc: Lowering::from_vector_identifier")
 {
     credence::util::AST_Node obj;
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/vector_identifier");
 
-    auto temp = language::AST_Lowering(obj["test"]);
+    auto temp = language::Lowering(obj["test"]);
     CHECK_THROWS(temp.from_vector_identifier_node(obj["test"]));
     credence::language::literal::Literal test =
         std::make_pair('0', std::make_pair("byte", 50));
@@ -398,13 +397,13 @@ TEST_CASE("ast_lowering.cc: AST_Lowering::from_vector_identifier")
     CHECK(temp.from_vector_identifier_node(obj["test"]) == test);
 }
 
-TEST_CASE("ast_lowering.cc: AST_Lowering::from_constant_expression")
+TEST_CASE("lowering.cc: Lowering::from_constant_expression")
 {
     credence::util::AST_Node obj;
     obj["test"] = credence::util::AST_Node::load(
         R"({"node": "integer_literal", "root": 10})");
 
-    auto temp = language::AST_Lowering(obj);
+    auto temp = language::Lowering(obj);
     auto data = temp.from_constant_expression_node(obj["test"]);
     auto [value, type] = data;
     CHECK(std::get<int>(value) == 10);
@@ -412,13 +411,13 @@ TEST_CASE("ast_lowering.cc: AST_Lowering::from_constant_expression")
     CHECK(type.second == sizeof(int));
 }
 
-TEST_CASE("ast_lowering.cc: AST_Lowering::from_integer_literal")
+TEST_CASE("lowering.cc: Lowering::from_integer_literal")
 {
     credence::util::AST_Node obj;
     obj["test"] = credence::util::AST_Node::load(
         R"({"node": "integer_literal", "root": 10})");
 
-    auto temp = language::AST_Lowering(obj);
+    auto temp = language::Lowering(obj);
     auto data = temp.from_integer_literal_node(obj["test"]);
     auto [value, type] = data;
     CHECK(std::get<int>(value) == 10);
@@ -426,13 +425,13 @@ TEST_CASE("ast_lowering.cc: AST_Lowering::from_integer_literal")
     CHECK(type.second == sizeof(int));
 }
 
-TEST_CASE("ast_lowering.cc: AST_Lowering::from_float_literal")
+TEST_CASE("lowering.cc: Lowering::from_float_literal")
 {
     credence::util::AST_Node obj;
     obj["test"] = credence::util::AST_Node::load(
         R"({"node": "float_literal", "root": 10.0002})");
 
-    auto temp = language::AST_Lowering(obj);
+    auto temp = language::Lowering(obj);
     auto data = temp.from_float_literal_node(obj["test"]);
     auto [value, type] = data;
     CHECK(std::get<float>(value) == 10.0002f);
@@ -440,13 +439,13 @@ TEST_CASE("ast_lowering.cc: AST_Lowering::from_float_literal")
     CHECK(type.second == sizeof(float));
 }
 
-TEST_CASE("ast_lowering.cc: AST_Lowering::from_double_literal")
+TEST_CASE("lowering.cc: Lowering::from_double_literal")
 {
     credence::util::AST_Node obj;
     obj["test"] = credence::util::AST_Node::load(
         R"({"node": "double_literal", "root": 10.05})");
 
-    auto temp = language::AST_Lowering(obj);
+    auto temp = language::Lowering(obj);
     auto data = temp.from_double_literal_node(obj["test"]);
     auto [value, type] = data;
     CHECK(std::get<double>(value) == 10.05);
@@ -454,13 +453,13 @@ TEST_CASE("ast_lowering.cc: AST_Lowering::from_double_literal")
     CHECK(type.second == sizeof(double));
 }
 
-TEST_CASE("ast_lowering.cc: AST_Lowering::from_string_literal")
+TEST_CASE("lowering.cc: Lowering::from_string_literal")
 {
     credence::util::AST_Node obj;
     obj["test"] =
         credence::test::load_json_fixture("language/lowering/string_literal");
 
-    auto temp = language::AST_Lowering(obj);
+    auto temp = language::Lowering(obj);
     auto data = temp.from_string_literal_node(obj["test"]);
     auto [value, type] = data;
     CHECK(std::get<std::string>(value) == "hello world");
@@ -491,13 +490,13 @@ TEST_CASE("literal_to_string")
         language::literal::literal_to_string(plain) == "(\"hello\":string:5)");
 }
 
-TEST_CASE("ast_lowering.cc: AST_Lowering::from_constant_literal")
+TEST_CASE("lowering.cc: Lowering::from_constant_literal")
 {
     credence::util::AST_Node obj;
     obj["test"] = credence::util::AST_Node::load(
         R"({"node": "constant_literal", "root": "x"})");
 
-    auto temp = language::AST_Lowering(obj);
+    auto temp = language::Lowering(obj);
     auto data = temp.from_constant_literal_node(obj["test"]);
     auto [value, type] = data;
     CHECK(std::get<char>(value) == 'x');

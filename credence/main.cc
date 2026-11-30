@@ -14,8 +14,8 @@
 #include <credence/error.h>                   // for Credence_Exception
 #include <credence/ir/generator.h>            // for emit
 #include <credence/ir/temporary.h>            // for queue_dump_stream
-#include <credence/language/ast_lowering.h>   // for hir_dump_stream
 #include <credence/language/hir/analyzer.h>   // for Analyzer
+#include <credence/language/lowering.h>       // for hir_dump_stream
 #include <credence/language/parser.h>         // for Parser
 #include <credence/language/printer.h>        // for print_ast
 #include <credence/language/symbol_builder.h> // for Symbol_Builder

@@ -13,21 +13,21 @@
 
 #include <credence/ir/statement.h>
 
-#include <credence/error.h>        // for assert_equal_impl, credence_...
-#include <credence/ir/temporary.h> // for ast_to_ita_instructions
-#include <credence/language/ast_lowering.h> // for AST_Lowering
+#include <credence/error.h>            // for assert_equal_impl, credence_...
+#include <credence/ir/temporary.h>     // for ast_to_ita_instructions
 #include <credence/language/hir/hir.h> // for data_kind_to_string, get_kind_name
 #include <credence/language/literal.h> // for WORD_LITERAL, NULL_LITERAL
-#include <credence/symbol.h>           // for Symbol_Table
-#include <credence/types.h>            // for get_unary_operator, is_unary...
-#include <credence/util.h>             // for range_contains, AST_Node
-#include <easyjson.h>                  // for JSON
-#include <fmt/format.h>                // for format
-#include <initializer_list>            // for initializer_list
-#include <matchit.h>                   // for pattern, PatternHelper, Patt...
-#include <memory>                      // for shared_ptr
-#include <utility>                     // for get, pair, cmp_not_equal
-#include <variant>                     // for monostate, get, variant
+#include <credence/language/lowering.h> // for Lowering
+#include <credence/symbol.h>            // for Symbol_Table
+#include <credence/types.h>             // for get_unary_operator, is_unary...
+#include <credence/util.h>              // for range_contains, AST_Node
+#include <easyjson.h>                   // for JSON
+#include <fmt/format.h>                 // for format
+#include <initializer_list>             // for initializer_list
+#include <matchit.h>                    // for pattern, PatternHelper, Patt...
+#include <memory>                       // for shared_ptr
+#include <utility>                      // for get, pair, cmp_not_equal
+#include <variant>                      // for monostate, get, variant
 
 namespace credence::ir {
 
@@ -208,7 +208,7 @@ std::string Statement_Builder::build_from_branch_comparator_rvalue(
     Instructions& instructions)
 {
     std::string temp_lvalue{};
-    auto lowered = language::AST_Lowering::lower(
+    auto lowered = language::Lowering::lower(
         block, context_.internal_symbols_, context_.symbols_);
     auto comparator_instructions = ast_to_ita_instructions(context_.symbols_,
         block,
@@ -288,7 +288,7 @@ Statement_Builder::build_from_case_statement(Node const& node,
     auto statements = node["right"].to_deque();
     auto case_statement = detail::make_block_statement(statements);
 
-    auto condition = language::AST_Lowering::lower(
+    auto condition = language::Lowering::lower(
         node["left"], context_.internal_symbols_, context_.symbols_);
 
     predicate_instructions.emplace_back(make_quadruple(Instruction::JMP_E,
@@ -465,7 +465,7 @@ Instructions Statement_Builder::build_from_goto_statement(Node const& node)
     credence_assert_equal(node["root"].to_string(), "goto");
     credence_assert(node.has_key("left"));
     Instructions instructions{};
-    language::AST_Lowering lowering{ context_.internal_symbols_,
+    language::Lowering lowering{ context_.internal_symbols_,
         context_.symbols_ };
     auto statement = node["left"];
     auto label = statement.to_deque().front().to_string();

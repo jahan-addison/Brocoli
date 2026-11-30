@@ -13,10 +13,10 @@
 
 #include <credence/ir/temporary.h>
 
-#include <credence/ir/ita.h>                // for make_temporary, Instruc...
-#include <credence/language/ast_lowering.h> // for AST_Lowering
+#include <credence/ir/ita.h>              // for make_temporary, Instruc...
 #include <credence/language/hir/hir.h>    // for Data_Kind, data_kind_to_string
 #include <credence/language/literal.h>    // for TYPE_LITERAL, NULL_LITERAL
+#include <credence/language/lowering.h>   // for Lowering
 #include <credence/language/operators.h>  // for Operator, operator_to_s...
 #include <credence/language/precedence.h> // for queue_from_expression_o...
 #include <credence/symbol.h>              // for Symbol_Table
@@ -826,8 +826,7 @@ Expression_Instructions ast_to_ita_instructions(Symbol_Table<> const& symbols,
     bool statement)
 {
     auto make_operand = [&](util::AST_Node const& expression) {
-        auto lowered =
-            language::AST_Lowering::lower(expression, details, symbols);
+        auto lowered = language::Lowering::lower(expression, details, symbols);
         return statement ? make_statement_expression(lowered)
                          : language::hir::make_kind_pointer(lowered.value);
     };
@@ -854,7 +853,7 @@ Expression_Instructions ast_to_ita_instructions(Symbol_Table<> const& symbols,
 
     } else {
         auto type_pointer = language::hir::make_kind_pointer(
-            language::AST_Lowering::lower(node, details, symbols).value);
+            language::Lowering::lower(node, details, symbols).value);
         auto queue = language::precedence::queue_from_expression_operands(
             type_pointer, temporary_index, identifier_index);
         if (queue_dump_stream)

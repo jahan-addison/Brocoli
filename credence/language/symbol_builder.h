@@ -28,7 +28,7 @@
  *
  * Not to be confused with the Symbol_Table template in symbol.h -
  * Symbol_Builder builds the program-wide "internal symbols" table handed to
- * AST_Lowering and the IR, alongside the per-scope Symbol_Table instances.
+ * Lowering and the IR, alongside the per-scope Symbol_Table instances.
  *
  * https://github.com/jahan-addison/augur/blob/master/augur/transformer.py
  *

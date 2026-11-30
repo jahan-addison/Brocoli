@@ -202,8 +202,6 @@ class Type_Checker
     Value from_increment_expression(Data_Kind::Kind const& operand);
     Value from_relation_expression(Data_Kind::Relation const& relation);
     Value from_is_expression(Data_Kind::Relation const& relation);
-    void bind_union_tag(LValue const& tag,
-        std::vector<Data_Kind::Pointer> const& bindings);
     Value from_union_member(LValue const& lvalue);
     Value from_function_expression(Data_Kind::Function const& function);
     Value from_assignment_expression(Data_Kind::Symbol const& assignment);
@@ -232,6 +230,9 @@ class Type_Checker
     Vector* get_vector(LValue const& label);
     bool is_parameter_or_pointer(LValue const& label);
     std::vector<Value> const& get_union_tag(LValue const& lvalue);
+    std::size_t get_union_tag_index(LValue const& lvalue,
+        std::string_view usage,
+        RValue const& symbol);
     // clang-format on
 
   public:

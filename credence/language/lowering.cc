@@ -11,7 +11,7 @@
  * for the full text of these licenses.
  ****************************************************************************/
 
-#include "ast_lowering.h"
+#include "lowering.h"
 
 #include "hir/hir.h"         // for make_lvalue, Data_Kind
 #include "literal.h"         // for TYPE_LITERAL, WORD_LITERAL
@@ -38,7 +38,7 @@
  * The second pass, Parser::AST_Node -> HIR
  *
  * The Parser produces a right-associative AST_Node tree with no real
- * operator precedence. AST_Lowering lowers that tree's expression nodes into
+ * operator precedence. Lowering lowers that tree's expression nodes into
  * the HIR - a tree of the algebraic Data_Kind type from hir.h - checking
  * lvalues against declared storage along the way. Statement and
  * non-expression nodes are out of scope here - Shunting_Yard (precedence.h)
@@ -78,7 +78,7 @@ namespace m = matchit;
 /**
  * @brief Lower an expression ast node into its Data_Kind
  */
-hir::Data_Kind AST_Lowering::lower_from_node(Node const& node)
+hir::Data_Kind Lowering::lower_from_node(Node const& node)
 {
 
     auto expression = Data_Kind{};
@@ -175,7 +175,7 @@ hir::Data_Kind AST_Lowering::lower_from_node(Node const& node)
  *
  *    relation_expression(+, indirect_lvalue(p), 1)
  */
-AST_Lowering::Node AST_Lowering::from_indirect_relation_node(Node const& node)
+Lowering::Node Lowering::from_indirect_relation_node(Node const& node)
 {
     auto const& relation = node["left"];
     auto indirect = util::AST::object();
@@ -193,7 +193,7 @@ AST_Lowering::Node AST_Lowering::from_indirect_relation_node(Node const& node)
 /**
  * @brief Build expression from function call expression
  */
-hir::Data_Kind AST_Lowering::from_function_expression_node(Node const& node)
+hir::Data_Kind Lowering::from_function_expression_node(Node const& node)
 {
     credence_assert_equal(node["node"].to_string(), "function_expression");
     credence_assert(node["right"].to_deque().size() >= 1);
@@ -214,7 +214,7 @@ hir::Data_Kind AST_Lowering::from_function_expression_node(Node const& node)
 /**
  * @brief An expression wrapped in parenthesis, pre-evaluated
  */
-hir::Data_Kind AST_Lowering::from_evaluated_expression_node(Node const& node)
+hir::Data_Kind Lowering::from_evaluated_expression_node(Node const& node)
 {
     credence_assert_equal(node["node"].to_string(), "evaluated_expression");
     Data_Kind expression{};
@@ -225,7 +225,7 @@ hir::Data_Kind AST_Lowering::from_evaluated_expression_node(Node const& node)
 /**
  * @brief Ternary relation expression
  */
-hir::Data_Kind AST_Lowering::from_ternary_expression_node(Node const& node)
+hir::Data_Kind Lowering::from_ternary_expression_node(Node const& node)
 {
     Data_Kind expression{};
     Parameters blocks{};
@@ -245,16 +245,8 @@ hir::Data_Kind AST_Lowering::from_ternary_expression_node(Node const& node)
 
 /**
  * @brief Relation of a union variable and its union's tag, `m is data_t.ab`
- *
- * A tag with no bindings is its lvalue, and a tag that binds its values to
- * locals is the tag and each local's lvalue
- *
- *  Examples:
- *
- *    m is data_t.ab                // the lvalue data_t.ab
- *    m is data_t.list2(a, b)       // data_t.list2 and the lvalues a and b
  */
-hir::Data_Kind AST_Lowering::from_is_expression_node(Node const& node)
+hir::Data_Kind Lowering::from_is_expression_node(Node const& node)
 {
     credence_assert_equal(node["node"].to_string(), "is_expression");
     Data_Kind expression{};
@@ -266,24 +258,9 @@ hir::Data_Kind AST_Lowering::from_is_expression_node(Node const& node)
     auto op = node["root"].to_deque().front().to_string();
     blocks.emplace_back(make_expression_pointer_from_ast(lhs));
     credence_assert_equal(rhs["node"].to_string(), "union_tag");
-    auto tag = hir::make_lvalue(rhs["root"].to_string());
-    Data_Kind pattern{};
-    if (rhs["left"].to_deque().empty())
-        pattern.value = tag;
-    else {
-        Parameters bindings{};
-        for (auto& binding : rhs["left"].array_range()) {
-            if (!is_symbol(binding))
-                lowering_error("identifier of 'is' binding not declared with "
-                               "'auto'",
-                    binding["root"].to_string());
-            Data_Kind local{};
-            local.value = from_lvalue_expression_node(binding);
-            bindings.emplace_back(std::make_shared<Data_Kind>(local));
-        }
-        pattern.value = std::make_pair(tag, std::move(bindings));
-    }
-    blocks.emplace_back(std::make_shared<Data_Kind>(pattern));
+    Data_Kind tag{};
+    tag.value = hir::make_lvalue(rhs["root"].to_string());
+    blocks.emplace_back(std::make_shared<Data_Kind>(tag));
     expression.value =
         std::make_pair(type::BINARY_OPERATORS.at(op), std::move(blocks));
     return expression;
@@ -292,7 +269,7 @@ hir::Data_Kind AST_Lowering::from_is_expression_node(Node const& node)
 /**
  * @brief Relation to sum type of operator and chain of expressions
  */
-hir::Data_Kind AST_Lowering::from_relation_expression_node(Node const& node)
+hir::Data_Kind Lowering::from_relation_expression_node(Node const& node)
 {
     credence_assert_equal(node["node"].to_string(), "relation_expression");
     Data_Kind expression{};
@@ -313,7 +290,7 @@ hir::Data_Kind AST_Lowering::from_relation_expression_node(Node const& node)
 /**
  * @brief Unary operator expression to algebraic pair
  */
-hir::Data_Kind AST_Lowering::from_unary_expression_node(Node const& node)
+hir::Data_Kind Lowering::from_unary_expression_node(Node const& node)
 {
     using namespace type;
     auto unary_type = node["node"].to_string();
@@ -382,7 +359,7 @@ hir::Data_Kind AST_Lowering::from_unary_expression_node(Node const& node)
 /**
  * @brief Parse assignment expression into pairs of LHS and RHS
  */
-hir::Data_Kind AST_Lowering::from_assignment_expression_node(Node const& node)
+hir::Data_Kind Lowering::from_assignment_expression_node(Node const& node)
 {
     if (node["left"]["node"].to_string() == "assignment_expression") {
         // pointer indirection assignment:
@@ -428,8 +405,7 @@ hir::Data_Kind AST_Lowering::from_assignment_expression_node(Node const& node)
 /**
  * @brief Parse lvalue expression data types
  */
-hir::Data_Kind::LValue AST_Lowering::from_lvalue_expression_node(
-    Node const& node)
+hir::Data_Kind::LValue Lowering::from_lvalue_expression_node(Node const& node)
 {
     if (!symbols_.is_defined(node["root"].to_string()) and
         !symbols_.is_defined(node["left"]["root"].to_string()) and
@@ -491,8 +467,7 @@ hir::Data_Kind::LValue AST_Lowering::from_lvalue_expression_node(
 /**
  * @brief Parse constant expression data types
  */
-AST_Lowering::Literal AST_Lowering::from_constant_expression_node(
-    Node const& node)
+Lowering::Literal Lowering::from_constant_expression_node(Node const& node)
 {
     return m::match(node["node"].to_string())(
         m::pattern | "constant_literal" =
@@ -514,8 +489,7 @@ AST_Lowering::Literal AST_Lowering::from_constant_expression_node(
 /**
  * @brief Parse lvalue to pointer data type
  */
-AST_Lowering::Literal AST_Lowering::from_indirect_identifier_node(
-    Node const& node)
+Lowering::Literal Lowering::from_indirect_identifier_node(Node const& node)
 {
     credence_assert_equal(node["node"].to_string(), "indirect_lvalue");
     credence_assert(node.has_key("left"));
@@ -531,8 +505,7 @@ AST_Lowering::Literal AST_Lowering::from_indirect_identifier_node(
 /**
  * @brief Parse fixed-size vector (array) lvalue
  */
-AST_Lowering::Literal AST_Lowering::from_vector_identifier_node(
-    Node const& node)
+Lowering::Literal Lowering::from_vector_identifier_node(Node const& node)
 {
     credence_assert_equal(node["node"].to_string(), "vector_lvalue");
 
@@ -547,7 +520,7 @@ AST_Lowering::Literal AST_Lowering::from_vector_identifier_node(
 /**
  * @brief Parse integer literal node into symbols
  */
-AST_Lowering::Literal AST_Lowering::from_integer_literal_node(Node const& node)
+Lowering::Literal Lowering::from_integer_literal_node(Node const& node)
 {
     credence_assert_equal(node["node"].to_string(), "integer_literal");
     return { static_cast<int>(node["root"].to_int()),
@@ -557,7 +530,7 @@ AST_Lowering::Literal AST_Lowering::from_integer_literal_node(Node const& node)
 /**
  * @brief Parse float literal node into symbols
  */
-AST_Lowering::Literal AST_Lowering::from_float_literal_node(Node const& node)
+Lowering::Literal Lowering::from_float_literal_node(Node const& node)
 {
     credence_assert_equal(node["node"].to_string(), "float_literal");
     return { static_cast<float>(node["root"].to_float()),
@@ -567,7 +540,7 @@ AST_Lowering::Literal AST_Lowering::from_float_literal_node(Node const& node)
 /**
  * @brief Parse double literal node into symbols
  */
-AST_Lowering::Literal AST_Lowering::from_double_literal_node(Node const& node)
+Lowering::Literal Lowering::from_double_literal_node(Node const& node)
 {
     credence_assert_equal(node["node"].to_string(), "double_literal");
     return { static_cast<double>(node["root"].to_float()),
@@ -577,7 +550,7 @@ AST_Lowering::Literal AST_Lowering::from_double_literal_node(Node const& node)
 /**
  * @brief Parse bool literal node into symbols
  */
-AST_Lowering::Literal AST_Lowering::from_bool_literal_node(Node const& node)
+Lowering::Literal Lowering::from_bool_literal_node(Node const& node)
 {
     credence_assert_equal(node["node"].to_string(), "bool_literal");
     return { node["root"].to_string() == "true" ? 1 : 0,
@@ -587,7 +560,7 @@ AST_Lowering::Literal AST_Lowering::from_bool_literal_node(Node const& node)
 /**
  * @brief Parse string literal node into symbols
  */
-AST_Lowering::Literal AST_Lowering::from_string_literal_node(Node const& node)
+Lowering::Literal Lowering::from_string_literal_node(Node const& node)
 {
     credence_assert_equal(node["node"].to_string(), "string_literal");
     auto string_literal = util::unescape_string(node["root"].to_string());
@@ -602,7 +575,7 @@ AST_Lowering::Literal AST_Lowering::from_string_literal_node(Node const& node)
 /**
  * @brief Parse constant literal node into symbols
  */
-AST_Lowering::Literal AST_Lowering::from_constant_literal_node(Node const& node)
+Lowering::Literal Lowering::from_constant_literal_node(Node const& node)
 {
     credence_assert_equal(node["node"].to_string(), "constant_literal");
     auto constant = node["root"].to_string();
@@ -616,7 +589,7 @@ AST_Lowering::Literal AST_Lowering::from_constant_literal_node(Node const& node)
 /**
  * @brief Raise a compile error found while lowering
  */
-inline void AST_Lowering::lowering_error(std::string_view message,
+inline void Lowering::lowering_error(std::string_view message,
     std::string_view symbol,
     std::source_location const& location)
 {

@@ -6,7 +6,7 @@ main() {
   if (m is data_t.ab) {
     n = 1;
   }
-  if (m is data_t.list(n, s) && n > 0) {
+  if (m is data_t.list && m.list[0] > 0) {
     n = 2;
   }
 }

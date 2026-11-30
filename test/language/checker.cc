@@ -305,7 +305,8 @@ main() {
   x = m.list;
 }
 )b",
-        "the values of tuple tag 'm.list' are read with an 'is' expression"));
+        "tag 'm.list' is a tuple of 2 values, and each value is at "
+        "'m.list[<index>]'"));
     CHECK(has_semantic_error(R"b(
 union data_t { ab "", cd 0 };
 
@@ -418,16 +419,29 @@ main() {
 }
 )b",
         "'m.list[i]' is not a constant offset of a tuple tag"));
+    CHECK(is_valid(R"b(
+union data_t { list (0, "") };
+
+main() {
+  auto x, *s;
+  union data_t m;
+  m.list[0] = 4;
+  m.list[1] = "hi";
+  x = m.list[0];
+  s = m.list[1];
+}
+)b"));
     CHECK(has_semantic_error(R"b(
 union data_t { list (0, "") };
 
 main() {
   auto x;
   union data_t m;
-  x = m.list[0];
+  x = m.list[2];
 }
 )b",
-        "are read with an 'is' expression"));
+        "invalid union access, 'm.list[2]' is out of range of tuple tag "
+        "'m.list' with 2 values"));
     CHECK(has_semantic_error(R"b(
 union data_t { ab "", cd 0 };
 
@@ -497,49 +511,4 @@ main() {
 }
 )b",
         "invalid use of union definition 'data_t'"));
-}
-
-TEST_CASE_FIXTURE(Type_Checker_Fixture, "bind_union_tag")
-{
-    CHECK(is_valid(R"b(
-union data_t { ab "", list (0, "") };
-
-main() {
-  auto n, *s, x;
-  union data_t m;
-  if (m is data_t.list(n, s)) {
-    x = n + 1;
-  }
-}
-)b"));
-    CHECK(has_semantic_error(R"b(
-union data_t { list (0, "") };
-
-main() {
-  auto n;
-  union data_t m;
-  if (m is data_t.list(n)) { }
-}
-)b",
-        "tag 'data_t.list' has 2 values, and 1 are bound"));
-    CHECK(has_semantic_error(R"b(
-union data_t { list (0, "") };
-
-main() {
-  auto n, x;
-  union data_t m;
-  if (m is data_t.list(n, x)) { }
-}
-)b",
-        "left-hand-side 'x' is not a pointer"));
-    CHECK(has_semantic_error(R"b(
-union data_t { list (0, "") };
-
-main() {
-  auto *s;
-  union data_t m;
-  if (m is data_t.list(n, s)) { }
-}
-)b",
-        "identifier of 'is' binding not declared with 'auto'"));
 }

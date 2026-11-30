@@ -135,7 +135,7 @@ void Shunting_Yard::shunt_argument_expressions_into_queue(
 
 namespace {
 ////////////////////////////////////////////////////////////////////////////
-// AST_Lowering::lower_from_node wraps every compound node's result in one
+// Lowering::lower_from_node wraps every compound node's result in one
 // Pointer layer (see its m::match dispatch). A direct chain continuation - the
 // "+ c" in "a * b + c", i.e. node["right"]["node"] == "relation_expression"
 // with no parens - is therefore exactly one Pointer away from its real
