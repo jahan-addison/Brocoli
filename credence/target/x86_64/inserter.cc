@@ -153,9 +153,9 @@ void Instruction_Inserter::from_ir_instructions(
 /**
  * @brief Resolve the storage device of each argument to the next call
  *
- * Devices are resolved before any argument is loaded, so an argument that
- * would be overwritten, such as a parameter in an argument register, is
- * stored in a slot first. The last call's return value is in eax or rax.
+ * Each argument's device is resolved before any argument is loaded, and a
+ * parameter in an argument register is stored in a slot first, since a load
+ * overwrites its register. The last call's return value is in eax or rax.
  */
 syscall_ns::syscall_arguments_t
 Invocation_Inserter::get_operands_storage_from_argument_stack()

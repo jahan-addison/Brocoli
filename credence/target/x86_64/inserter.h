@@ -191,8 +191,8 @@ struct Bitwise_Operator_Inserter : public X8664_Bitwise_Operator_Inserter
  * @brief Translate a call and its arguments
  *
  * The arguments are resolved to their devices before any is loaded into
- * its register, so an argument that would be overwritten, such as a
- * parameter in an argument register, is stored in an argument slot first
+ * its register, and a parameter in an argument register is stored in an
+ * argument slot first
  */
 struct Invocation_Inserter : public X8664_Invocation_Inserter
 {

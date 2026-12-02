@@ -1893,10 +1893,10 @@ Size Operand_Inserter::get_pointer_stride(LValue const& pointer)
 /**
  * @brief Resolve the storage device of each argument to the next call
  *
- * Devices are resolved before any argument is loaded, so an argument that would
- * be overwritten, such as a global in x6 or a parameter in an argument
- * register, is stored in a slot first. The last call's return value is in x0 or
- * w0.
+ * Each argument's device is resolved before any argument is loaded, and a
+ * global in x6 or a parameter in an argument register is stored in a slot
+ * first, since a load overwrites its register. The last call's return value is
+ * in x0 or w0.
  */
 Invocation_Inserter::arguments_t
 Invocation_Inserter::get_operands_storage_from_argument_stack()
