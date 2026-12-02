@@ -45,7 +45,7 @@ using Kind = hir::Data_Kind::Kind;
  * @brief Get a scalar of the AST as text, where an operator list, `["="]`,
  * is its operators
  *
- * A string literal keeps its own quotes, and any other string is quoted
+ * A string literal keeps its quotes, and any other string is quoted
  */
 std::string ast_scalar_to_string(Node const& value)
 {

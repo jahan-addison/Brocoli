@@ -68,7 +68,7 @@ namespace credence::target::common::memory {
  * @brief Context of each target's Memory_Accessor
  *
  * Owns the object table and the current function's stack frame, and is
- * constructed before any layer. Each target's Memory_Accessor adds its own
+ * constructed before any layer. Each target's Memory_Accessor adds its
  * layers, and is shared by every inserter as a Memory_Access pointer
  */
 class Memory_Accessor
@@ -110,7 +110,7 @@ concept Device_Accessor_T = requires(T& devices, LValue const& lvalue) {
  * @brief Roles of a target's Memory_Accessor, each handing out one private
  * layer, so an inserter reaches a layer only through its role
  *
- * Note: a target may add its own roles, and each target's `devices()` satisfies
+ * Note: a target may add roles, and each target's `devices()` satisfies
  * Device_Accessor_T
  *
  *  Example:
@@ -433,7 +433,7 @@ struct Accumulator_Accessor
      * @brief Get the accumulator register from storage
      *
      * An empty storage is the first register of the target, and a register
-     * is its own accumulator
+     * storage is that register
      */
     constexpr Register get_accumulator_register_from_storage(
         Storage_T<Register> const& storage,

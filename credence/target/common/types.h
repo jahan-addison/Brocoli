@@ -29,7 +29,7 @@
  * Common Types
  *
  * The templates and concepts of a target's instructions and storage. A
- * target instantiates them with its own mnemonic and register enumerations.
+ * target instantiates them with its mnemonic and register enumerations.
  *
  *  Example:
  *

@@ -21,7 +21,7 @@
  * Brocoli language Symbol Table
  *
  * Builds the flat "name -> {type, size?, void?}" symbol map that augur's
- * transformer.py used to build as a side effect of its own AST transform, by
+ * transformer.py used to build as a side effect of its AST transform, by
  * walking the finished AST_Node tree parser.cc produces instead. Each union
  * definition, global variable, and global union variable has an entry, and
  * a global union variable the label of its union.

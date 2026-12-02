@@ -100,7 +100,7 @@ A `GOTO` directly after another `GOTO` is unreachable, and the ITA drops it when
 
 ## Frame Visitor
 
-The `Frame_Visitor` visits the IR and records each function's frame in the [object table](/credence/object/README.md) built by [semantic analysis](/credence/language/README.md#semantic-analysis) - its labels, locals, call arguments, return value, and where it begins and ends. Its `Assignment_Inserter` inserts the typed value of each assignment, to a local, a temporary, a pointer, or a vector element. Type checking and out-of-range boundary checks are done before the IR is constructed, so neither raises compile errors of its own. Each string, float, and double literal is recorded for the data section, including the operands of a binary expression and the value of a `RET`. The result provides a base for generating type- and size-safe platform-specific machine code.
+The `Frame_Visitor` visits the IR and records each function's frame in the [object table](/credence/object/README.md) built by [semantic analysis](/credence/language/README.md#semantic-analysis) - its labels, locals, call arguments, return value, and where it begins and ends. Its `Assignment_Inserter` inserts the typed value of each assignment, to a local, a temporary, a pointer, or a vector element. Type checking and out-of-range boundary checks are done before the IR is constructed, so neither raises compile errors in the IR. Each string, float, and double literal is recorded for the data section, including the operands of a binary expression and the value of a `RET`. The result provides a base for generating type- and size-safe platform-specific machine code.
 
 
 ## Example:

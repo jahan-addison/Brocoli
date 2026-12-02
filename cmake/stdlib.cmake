@@ -21,7 +21,7 @@
 # and without it the target is unavailable and the committed objects are used.
 
 # The platforms the `stdlib` target assembles. A cross-compilation toolchain
-# file sets this to its own platform.
+# file sets this to its platform.
 set(CREDENCE_STDLIB_PLATFORMS
     "arm64/bsd;arm64/linux;x86_64/bsd;x86_64/linux"
     CACHE STRING "Standard library platforms (<arch>/<os>) to assemble")

@@ -80,7 +80,7 @@ cmake --build build --target stdlib
 * Docker is required. Without it the target is unavailable, and the compiler and test suite use the committed objects
 * The Linux objects are assembled with the GNU cross binutils, and the Darwin objects with the clang integrated assembler - no Mac or SDK is needed
 * Only the objects whose `stdlib.s` changed are assembled
-* `CREDENCE_STDLIB_PLATFORMS` selects the platforms, e.g. `-DCREDENCE_STDLIB_PLATFORMS="arm64/linux"`. The cross-compilation toolchains set it to their own platform
+* `CREDENCE_STDLIB_PLATFORMS` selects the platforms, e.g. `-DCREDENCE_STDLIB_PLATFORMS="arm64/linux"`. The cross-compilation toolchains set it to their platform
 
 **Note**: Commit the `stdlib.o` files with the `stdlib.s` change.
 

@@ -1989,7 +1989,7 @@ bool Invocation_Inserter::is_global_argument(RValue const& rvalue)
  * @brief Store a global argument in an argument slot
  *
  * A global is addressed from its page in x6, and call arguments are loaded
- * after all are resolved, so each global is stored in its own slot
+ * after all are resolved, so each global is stored in a separate slot
  *
  *  Example:
  *

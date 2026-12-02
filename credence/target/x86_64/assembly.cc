@@ -66,7 +66,7 @@ namespace m = matchit;
 
 /**
  * The directive constructors of the data section. A string, float, or
- * double literal has its own label, from the counter of literal labels.
+ * double literal has a label from the counter of literal labels.
  *
  *  Example:
  *

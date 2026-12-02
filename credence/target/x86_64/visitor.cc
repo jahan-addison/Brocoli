@@ -493,7 +493,7 @@ void IR_Instruction_Visitor::insert_temporary_to_stack(LValue const& temporary,
 /**
  * @brief IR Instruction Instruction::IF
  *
- * A relational condition inserted its own conditional jump, otherwise the
+ * A relational condition inserted a conditional jump, otherwise the
  * jump is taken when the condition is not zero
  */
 void IR_Instruction_Visitor::from_if_ita(ir::Quadruple const& inst)
@@ -578,7 +578,7 @@ void IR_Instruction_Visitor::from_return_ita(ir::Quadruple const& inst)
         accessor_->ir().get_table()->get_stack_frame(stack_frame_.symbol);
     if (!frame.ret.has_value())
         return;
-    // each return statement returns its own rvalue
+    // the rvalue of each return statement
     auto rvalue = util::str_trim_ws(std::get<1>(inst));
     inserter.insert_from_return_rvalue(
         std::make_pair(frame.ret->first, rvalue));

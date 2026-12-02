@@ -32,4 +32,4 @@ Each bug is a known failure of the [end-to-end suite](/development.md#end-to-end
 * `goto` and labels are not supported, and [`test/fixtures/label.b`](/test/fixtures/label.b) hangs on arm64 and x86-64
 * `union` - unions are type checked, but not lowered in the IR and the backends, so [`examples/unions.b`](/examples/unions.b) does not compile
 
-**Note**: The `.xfail` file of a bug on one target is `<name>.<arch>.xfail`, such as `ternary.x86_64.xfail`, so a fix on one target is reported on its own.
+**Note**: The `.xfail` file of a bug on one target is `<name>.<arch>.xfail`, such as `ternary.x86_64.xfail`, so a fix on one target is reported separately.

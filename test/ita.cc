@@ -1160,7 +1160,7 @@ _L1:
  EndFunc ;
 
 )ita");
-    // each logical chain operand is its own temporary
+    // each logical chain operand is a separate temporary
     REQUIRE(
         emit_ir_from_source("main() { auto x; x = 1 + 1 || f(1) || 3 + 3; } "
                             "f(a) { return(a); }") ==

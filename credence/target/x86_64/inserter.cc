@@ -217,7 +217,7 @@ bool Invocation_Inserter::is_global_argument(RValue const& rvalue)
  * @brief Store a global argument in an argument slot
  *
  * The value is loaded through r11, since rax may hold an earlier argument's
- * return value, and each global has its own slot
+ * return value, and each global has a separate slot
  *
  *  Example:
  *

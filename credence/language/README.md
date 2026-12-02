@@ -50,7 +50,7 @@ cmake --build build --target regenerate_lexer
 
 The target runs re2c, then formats `lexer.cc` with clang-format when it is installed.
 
-An identifier is at most 16 characters. A longer identifier is its own token, and the parser reports it as a syntax error at its position rather than splitting it into two names.
+An identifier is at most 16 characters. A longer identifier is one token, and the parser reports it as a syntax error at its position rather than splitting it into two names.
 
 ## Parser
 
@@ -92,7 +92,7 @@ main() {
 }
 ```
 
-Semantically this is `(5 < 4) ? 10 : 1`, but structurally the `4` that completes the `<` comparison ends up as the ternary node's `root`, not as the relation's own `right` operand. This isn't a design choice - it's what a 1-token-lookahead parser does when it sees `?` before it's reduced `<`. [`lowering.h`](/credence/language/lowering.h)'s `from_relation_expression_node` already has a branch that unwinds exactly this structure back into `(condition) ? then : else`.
+Semantically this is `(5 < 4) ? 10 : 1`, but structurally the `4` that completes the `<` comparison ends up as the ternary node's `root`, not as the relation's `right` operand. This isn't a design choice - it's what a 1-token-lookahead parser does when it sees `?` before it's reduced `<`. [`lowering.h`](/credence/language/lowering.h)'s `from_relation_expression_node` already has a branch that unwinds exactly this structure back into `(condition) ? then : else`.
 
 ### Other Weirdness
 
@@ -183,7 +183,7 @@ if (v is value.pair && v.pair[0] > 0) {
 
 ## Symbol Builder
 
-[`symbol_builder.h`](/credence/language/symbol_builder.h)'s `Symbol_Builder` builds the flat `name -> {type, size?, void?}` symbol table that augur's transformer used to build as a side effect of its own transform. It walks the finished `AST_Node` tree post-order, so children are visited before their parent - the same bottom-up timing as the original Lark transform, quirks included (a function only ever gets `"void": false`, never `true`).
+[`symbol_builder.h`](/credence/language/symbol_builder.h)'s `Symbol_Builder` builds the flat `name -> {type, size?, void?}` symbol table that augur's transformer used to build as a side effect of its transform. It walks the finished `AST_Node` tree post-order, so children are visited before their parent - the same bottom-up timing as the original Lark transform, quirks included (a function only ever gets `"void": false`, never `true`).
 
 The table also has an entry for each union definition, `union_definition`, each global variable, `variable_declaration`, and each global union variable, `union_declaration`, with the label of its union in `union`.
 
@@ -221,7 +221,7 @@ An `is` expression is a `Relation` of `R_IS`. Its right-hand-side is the `LValue
 
 ## Lowering
 
-[`lowering.h`](/credence/language/lowering.h)'s `Lowering` turns an expression `AST_Node` built by `parser.cc` into the HIR - the second pass over that expression, after the parser's own tree pass. It checks symbol and value category correctness against storage devices, such as that all lvalues were declared with `auto` or `extrn`.
+[`lowering.h`](/credence/language/lowering.h)'s `Lowering` turns an expression `AST_Node` built by `parser.cc` into the HIR - the second pass over that expression, after the parser's tree pass. It checks symbol and value category correctness against storage devices, such as that all lvalues were declared with `auto` or `extrn`.
 
 ## Shunting Yard
 

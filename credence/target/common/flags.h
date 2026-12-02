@@ -59,7 +59,7 @@ using flags = unsigned int;
  *
  *  * Load - a `mov` from memory is a `lea` of its address
  *
- * Each target adds its own flags after these
+ * Each target adds flags after these
  */
 enum Instruction_Flag : flags
 {
