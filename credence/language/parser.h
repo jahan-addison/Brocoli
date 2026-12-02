@@ -122,8 +122,7 @@ class Parser
     // clang-format on
 
   private:
-    // lexer_ must outlive tokens_: Token::lexeme is a string_view into the
-    // buffer it owns
+    // before tokens_, each a view into its buffer
     Lexer lexer_;
     std::vector<Token> tokens_;
     std::size_t pos_{ 0 };

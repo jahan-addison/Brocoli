@@ -81,9 +81,7 @@ void Symbol_Builder::visit_function_definition(util::AST_Node const& node)
     table_[name] = util::AST::object();
     auto& entry = table_[name];
     entry["type"] = "function_definition";
-    // augur only ever sets "void": false when the body's last statement is
-    // a return. There is no corresponding "void": true case, so a function
-    // without a trailing return simply has no "void" key at all.
+    // "void" is false when the body ends in a return, and absent otherwise
     if (body.size() > 0 && body.back()["root"].to_string() == "return")
         entry["void"] = false;
 }

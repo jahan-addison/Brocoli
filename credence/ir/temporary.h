@@ -208,9 +208,7 @@ constexpr bool is_in_place_unary_operator(language::type::Operator op)
 
 } // namespace detail
 
-// When set, ast_to_ita_instructions writes each expression's queue form
-// here as it's computed - a debug hook into the pass with no effect on
-// the instructions actually returned. Off (nullptr) by default.
+// each expression's queue for --dump-queue, when set
 inline std::ostream* queue_dump_stream = nullptr;
 
 Instructions queue_to_ita_instructions(

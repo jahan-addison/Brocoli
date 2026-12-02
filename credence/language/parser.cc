@@ -345,8 +345,7 @@ Parser::Node Parser::parse_call_arguments_or_parameters()
 {
     auto items = util::AST::array();
     if (check(Token_Type::RPAREN)) {
-        // Matches Lark's maybe_placeholder for an entirely absent parameter
-        // list: a single JSON null, not an empty array.
+        // an empty list is a null, not an empty array
         items.append(Parser::Node{});
         return items;
     }
@@ -402,9 +401,7 @@ Parser::Maybe_Node Parser::parse_vector_size()
         return std::nullopt;
     advance(); // '['
     if (check(Token_Type::RBRACKET)) {
-        // The original grammar's v_size rule crashes the reference
-        // transformer on empty brackets (name[];); treat it the same as
-        // brackets being absent entirely rather than reproduce the bug.
+        // empty brackets, `name[];`, have no size
         advance();
         return std::nullopt;
     }
@@ -435,11 +432,8 @@ Parser::Node Parser::parse_function_body()
 /**
  * @brief Check if the current token starts a keyword statement
  *
- * 'case' and 'else' are not statements on their own -- 'case' only appears
- * inside a switch body, and 'else' is consumed directly by
- * parse_if_statement() -- but both must still terminate a run of
- * rvalue_statement expressions the same way the other statement keywords do
- * (e.g. "if (x) x = 1; else x = 2;").
+ * 'case' and 'else' end a run of rvalue statements, `x = 1; else`, where
+ * 'case' is part of a switch and 'else' part of an if
  */
 bool Parser::at_statement_keyword() const
 {
@@ -468,10 +462,9 @@ bool Parser::at_label() const
 /**
  * @brief Parse a statement by its leading token
  *
- * allow_block_and_return distinguishes `statement` (used inside blocks,
- * if/while/switch bodies) from `statement_2` (used directly in a function
- * body, where a block or a return would be ambiguous with the function's
- * own trailing return_statement).
+ * A block, and the body of an if, while, or switch, allows a block and a
+ * return. A function body's statements, `statement_2`, allow neither, since
+ * the body ends in its return statement.
  */
 Parser::Node Parser::parse_statement(bool allow_block_and_return)
 {
@@ -530,12 +523,7 @@ Parser::Node Parser::parse_label_statement()
     advance(); // NAME
     auto colon_start = current().start_pos;
     expect(Token_Type::COLON, "':'");
-    // The original grammar lexed a label as a single `NAME [\s]* ":"`
-    // token and built its name by slicing off just the trailing ':', so
-    // whitespace between the name and ':' (see
-    // test/fixtures/language/label_with_space.b) ends up preserved in the
-    // label's name. Match that by carrying over whatever the source actually
-    // had there.
+    // whitespace before the ':' is part of the name, `loop :`
     if (colon_start > name_end)
         name += lexer_.source().substr(name_end, colon_start - name_end);
     auto left = util::AST::array();
@@ -687,7 +675,7 @@ Parser::Node Parser::parse_expression()
 }
 
 /**
- * @brief Parse expression+, greedily absorbing consecutive ";" statements
+ * @brief Parse expression+, consecutive expression statements as one
  */
 Parser::Node Parser::parse_rvalue_statement()
 {
@@ -771,25 +759,16 @@ bool Parser::at_binary_operator() const
 /**
  * @brief Parse an rvalue
  *
- * Reproduces the original grammar's flat, always-right-associative
- * structure: parse one primary/prefixed operand, then check the single
- * next token for '=' (assignment), '?' (ternary), or a binary operator,
- * recursing into parse_rvalue() again for the right-hand side in each
- * case. See parser.h for why this, rather than real precedence, is the
- * correct thing to reproduce: the shunting-yard Shunting_Yard in
- * precedence.h is what recovers correct precedence downstream, not the
- * structure of this parse tree.
+ * An rvalue is right-associative, with no precedence: an operand, then an
+ * '=', '?', or binary operator with the rest of the rvalue as its
+ * right-hand-side. Shunting_Yard in precedence.h orders the precedence.
  */
 Parser::Node Parser::parse_rvalue()
 {
     auto left = parse_rvalue_primary();
 
-    // A left operand that is not an lvalue node isn't necessarily a syntax
-    // error: left may just be an intermediate operand (e.g. the
-    // parenthesized operand of '*' in "*(p + q) = 1") whose enclosing rvalue
-    // is the one this '=' actually belongs to. Leaving it unconsumed lets
-    // that caller see it; if nothing ever claims it, expect(SEMICOLON, ...)
-    // reports the error.
+    // an '=' after an operand that isn't an lvalue belongs to the enclosing
+    // rvalue, `(p + q)` in `*(p + q) = 1`
     if (check(Token_Type::ASSIGN) && is_lvalue_node(left)) {
         advance();
         auto right = parse_rvalue();
@@ -874,12 +853,10 @@ Parser::Node Parser::parse_rvalue_primary()
 }
 
 /**
- * @brief Parse the restricted unary_operand grammar
+ * @brief Parse a unary operand
  *
- * Deliberately excludes address_of_expression and unary_expression: the
- * original grammar does not allow nesting them (no "- -x" or "-&x"), only
- * pre/post inc-dec, constants, parenthesized expressions, function calls,
- * and plain lvalues.
+ * A unary operand is an increment or decrement, a constant, a parenthesized
+ * expression, a call, or an lvalue, so `- -x` and `-&x` are not allowed
  */
 Parser::Node Parser::parse_unary_operand()
 {
@@ -992,12 +969,7 @@ Parser::Node Parser::parse_constant()
                 auto text = current().lexeme;
                 advance();
                 auto inner = text.substr(1, text.size() - 2);
-                // The original grammar has a second, redundant-looking
-                // char rule matching a quoted single whitespace character
-                // (' ') that, unlike the general case, keeps its
-                // surrounding quotes in the AST. Reproduce that quirk
-                // rather than "fixing" it, see
-                // test/fixtures/language/char_literal_space.b
+                // a whitespace character, `' '`, keeps its quotes
                 if (inner.size() == 1 &&
                     std::isspace(static_cast<unsigned char>(inner[0])))
                     return make_node(

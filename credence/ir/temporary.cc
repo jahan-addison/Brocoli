@@ -130,7 +130,7 @@ void Temporary::binary_operands_balanced_temporary_stack(
 
 /**
  * @brief Operand of a binary temporary, where an expression on the temporary
- * stack first gets its own temporary
+ * stack is assigned a temporary first
  *
  *  Example:
  *
@@ -162,7 +162,7 @@ void Temporary::binary_operands_from_operand_stack(language::type::Operator op,
     auto rhs_name = insert_and_create_temporary_from_operand(operand1);
     auto lhs_name = insert_and_create_temporary_from_operand(operand2);
 
-    // a temporary is below the operands, so the result is its own temporary
+    // with a temporary below the operands, the result is a new temporary
     if (temporaries > 0) {
         auto operand_temp = ir::make_temporary(temporary_index,
             make_binary_temporary_string(lhs_name.first, op, rhs_name.first));
@@ -520,7 +520,7 @@ void Temporary::unary_operand_to_temporary_stack(language::type::Operator op)
                 pop_operand();
                 if (temporary_stack.size() == 1) {
                     // if the temporary stack has a single
-                    // lvalue, pop to its own temporary first
+                    // lvalue, pop it to a new temporary first
                     auto operand1 = temporary_stack.top();
                     if (!type::is_temporary(
                             operand1)) { // prevent _tx = _tx assignments
@@ -628,7 +628,7 @@ void Temporary::binary_operands_to_temporary_stack(Operator op)
 {
     auto oss = static_cast<int>(operand_stack.size());
     auto tss = static_cast<int>(temporary_stack.size());
-    // the top two values are operands, though a temporary is below them
+    // two operands above a temporary
     if (oss >= 2 and tss >= 1 and stack_kinds.size() >= 2 and
         not stack_kinds.back() and not stack_kinds[stack_kinds.size() - 2]) {
         binary_operands_from_operand_stack(op, tss);

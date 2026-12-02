@@ -91,28 +91,17 @@ class Shunting_Yard
     void shunt_argument_expressions_into_queue(
         hir::Data_Kind::Function const& s);
 
-    ///////////////////////////////////////////////////////////////////////////////
-    // A binary Relation chain (a OP1 b OP2 c ...) parses as nested Relations
-    // down the right side, in source order but with no real precedence -
-    // e.g. "a * b + c" is Relation(*, a, Relation(+, b, c)), even though *
-    // and + are siblings, not nested. This Flattens that side back into the
-    // flat sequence it represents and runs ordinary left-to-right shunting-yard
-    // over it, instead of trying to balance precedence against the parser's
-    // arbitrary nesting.
-    ///////////////////////////////////////////////////////////////////////////////
     void shunt_relation_chain_into_queue(type::Operator op1,
         std::vector<hir::Data_Kind::Pointer> const& blocks,
         Operator_Stack* operator_stack = nullptr);
 
     inline Container& get() { return queue_; }
-    ///////////////////////////////////////////////////////////////////////////////
-    // Once an expression is fully shunted, its operator stack may still hold
-    // operators nothing further will ever compare against (there's no next
-    // token to trigger balance_operator_precedence again) - drain it into
-    // the queue in LIFO order, same as reaching end-of-input in a standard
-    // shunting-yard. Defaults to operator_stack_ - pass the local stack used
-    // by shunt_argument_expressions_into_queue to drain that one instead.
-    ///////////////////////////////////////////////////////////////////////////////
+    /**
+     * @brief Drain an operator stack into the queue, last in first out
+     *
+     * The operator stack is the default, and a call's arguments drain the
+     * local stack of the call
+     */
     inline void drain_operator_stack(Operator_Stack* operator_stack = nullptr)
     {
         Operator_Stack& stack_ref =

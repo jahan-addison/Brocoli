@@ -68,7 +68,7 @@ Data_Kind::Kind const& unwrap(Data_Kind::Kind const& expression)
     return expression;
 }
 
-// a temporary's innermost expression would not outlive the call
+// no temporaries, the reference outlives the call
 Data_Kind::Kind const& unwrap(Data_Kind::Kind&& expression) = delete;
 
 } // namespace

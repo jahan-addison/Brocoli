@@ -113,9 +113,7 @@ void Shunting_Yard::shunt_argument_expressions_into_queue(
         parameters.emplace_back(lvalue);
         shunt_expression_pointer_into_queue(lvalue, &operator_stack);
         shunt_expression_pointer_into_queue(param, &operator_stack);
-        // param may itself carry a pending operator (e.g. "++j" leaves
-        // PRE_INC on operator_stack) - drain it before this parameter's own
-        // "_pN_M = param" assignment gets pushed on top of it.
+        // an argument's operator, `++j`, before its assignment
         drain_operator_stack(&operator_stack);
         operator_stack.emplace(type::Operator::B_ASSIGN);
         drain_operator_stack(&operator_stack);
@@ -127,23 +125,17 @@ void Shunting_Yard::shunt_argument_expressions_into_queue(
         operator_stack.emplace(type::Operator::U_PUSH);
         shunt_expression_pointer_into_queue(param_lvalue);
     }
-    // PUSH/CALL is a fixed structural sequence, not a precedence relation -
-    // always drain the whole stack (PUSH's in reverse-argument order, then
-    // CALL) rather than balancing against it.
+    // each PUSH, then the CALL, in order and not by precedence
     drain_operator_stack(&operator_stack);
 }
 
 namespace {
-////////////////////////////////////////////////////////////////////////////
-// Lowering::lower_from_node wraps every compound node's result in one
-// Pointer layer (see its m::match dispatch). A direct chain continuation - the
-// "+ c" in "a * b + c", i.e. node["right"]["node"] == "relation_expression"
-// with no parens - is therefore exactly one Pointer away from its real
-// Relation. A genuinely parenthesized evaluated_expression is two Pointers
-// away instead (the dispatch's own wrap, plus from_evaluated_expression_
-// node's wrap of its inner content), so this deliberately does not unwrap
-// that far - a real "(b + c)" must stay opaque to the enclosing operator.
-////////////////////////////////////////////////////////////////////////////
+/**
+ * @brief Get the relation of a chain's operand, `b + c` in `a * b + c`
+ *
+ * A chain's operand is one Pointer from its relation, and a parenthesized
+ * operand, `(b + c)`, is two, so it stays one operand
+ */
 hir::Data_Kind::Relation const* as_chain_relation(
     hir::Data_Kind::Pointer const& block)
 {
@@ -160,8 +152,16 @@ hir::Data_Kind::Relation const* as_chain_relation(
 } // namespace
 
 /**
- * @brief Flatten a right-associative Relation chain and shunt it left to
- * right, instead of balancing precedence against the parser's nesting
+ * @brief Flatten a right-associative relation chain and shunt it left to
+ * right
+ *
+ *  Example:
+ *
+ *    a * b + c       // Relation(*, a, Relation(+, b, c))
+ *
+ *  Becomes:
+ *
+ *    a b * c +
  */
 void Shunting_Yard::shunt_relation_chain_into_queue(type::Operator op1,
     std::vector<hir::Data_Kind::Pointer> const& blocks,
@@ -219,15 +219,8 @@ void Shunting_Yard::shunt_expression_pointer_into_queue(
             [&](literal::Array const&) { queue_.emplace_back(pointer); },
             [&](literal::Literal const&) { queue_.emplace_back(pointer); },
             [&](hir::Data_Kind::Pointer const& s) {
-                //////////////////////////////////////////////////////////////
-                // A Pointer is always a self-contained sub-expression - a
-                // parenthesized evaluated_expression, or just the extra
-                // wrapping layer lower_from_node's catch-all adds around a
-                // Unary. Either way it must resolve fully in its own stack
-                // and come out as one atomic result, never sharing the
-                // enclosing stack (an inner operator here has no business
-                // being compared against an outer one it isn't a sibling of).
-                //////////////////////////////////////////////////////////////
+                // a parenthesized expression or unary operand, on a
+                // separate stack
                 auto value = hir::make_kind_pointer(s->value);
                 Operator_Stack nested_stack{};
                 shunt_expression_pointer_into_queue(value, &nested_stack);
@@ -293,10 +286,7 @@ detail::Shunting_Yard::Container queue_from_expression_operands(
     int* identifier)
 {
     detail::Shunting_Yard queue{ parameter, identifier };
-    // Each item is an independent statement (merged into one array by the
-    // "consecutive expression-statements share one rvalue_statement" quirk,
-    // not one continuous expression) - drain fully between items so one
-    // statement's pending operators can't leak in front of the next.
+    // each item is a separate statement, drained before the next
     for (Expression const& item : items) {
         queue.shunt_expression_pointer_into_queue(item);
         queue.drain_operator_stack();
