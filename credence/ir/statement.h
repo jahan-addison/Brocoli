@@ -92,7 +92,6 @@ class Statement_Builder
     {
     }
 
-    // the builder refers to its context
     Statement_Builder(Statement_Builder const&) = delete;
     Statement_Builder& operator=(Statement_Builder const&) = delete;
     Statement_Builder(Statement_Builder&&) = delete;

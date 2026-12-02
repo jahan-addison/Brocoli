@@ -61,7 +61,6 @@ class ITA_Context
     {
     }
 
-    // the branch state refers to the temporary counter
     ITA_Context(ITA_Context const&) = delete;
     ITA_Context& operator=(ITA_Context const&) = delete;
     ITA_Context(ITA_Context&&) = delete;

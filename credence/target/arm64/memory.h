@@ -427,8 +427,6 @@ class Memory_Accessor final : public ARM64_Memory_Accessor
   public:
     Memory_Accessor() = delete;
 
-    // the layers refer to this object's members, so a copy or move would refer
-    // to its source's
     Memory_Accessor(Memory_Accessor const&) = delete;
     Memory_Accessor& operator=(Memory_Accessor const&) = delete;
     Memory_Accessor(Memory_Accessor&&) = delete;

@@ -74,7 +74,6 @@ class ITA : public detail::ITA_Context
     {
     }
 
-    // the statement builder refers to this object
     ITA(ITA const&) = delete;
     ITA& operator=(ITA const&) = delete;
     ITA(ITA&&) = delete;

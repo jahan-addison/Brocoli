@@ -213,7 +213,7 @@ void ITA::build_from_union_definition(Node const& node)
     auto tag_nodes = node["left"];
     Symbol_Table<> tags{};
 
-    symbols_.set_symbol_by_name(name, language::literal::WORD_LITERAL);
+    globals_.set_symbol_by_name(name, language::literal::WORD_LITERAL);
 
     for (auto const& tag : tag_nodes.array_range()) {
         credence_assert_equal(tag["node"].to_string(), "tag");
