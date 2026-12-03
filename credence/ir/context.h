@@ -55,7 +55,10 @@ class ITA_Context
     using Node = util::AST_Node;
 
   public:
-    explicit ITA_Context() = default;
+    explicit ITA_Context()
+        : internal_symbols_(empty_symbols())
+    {
+    }
     explicit ITA_Context(Node const& internal_symbols)
         : internal_symbols_(internal_symbols)
     {
@@ -86,6 +89,15 @@ class ITA_Context
     }
 
     /**
+     * @brief Get an empty node for a context with no hoisted symbols
+     */
+    static Node const& empty_symbols()
+    {
+        static Node const symbols{};
+        return symbols;
+    }
+
+    /**
      * @brief Raise an ITA construction error on a symbol
      */
     [[noreturn]] void ita_error(std::string_view message,
@@ -97,7 +109,7 @@ class ITA_Context
     }
 
   public:
-    Node internal_symbols_;
+    Node const& internal_symbols_;
     Symbol_Table<> symbols_{};
     Symbol_Table<> globals_{};
     int temporary{ 0 };

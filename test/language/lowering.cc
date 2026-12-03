@@ -38,13 +38,14 @@ TEST_CASE("lowering.cc: Lowering::lower_from_node")
     using std::get;
     obj["test"] =
         credence::test::load_json_fixture("language/lowering/lower_from_node");
-    auto temp = language::Lowering(obj);
+    credence::Symbol_Table<> symbols{};
+    auto temp = language::Lowering(obj, symbols);
     credence::language::literal::Literal null = language::literal::NULL_LITERAL;
 
-    temp.symbols_.table_.emplace("x", null);
-    temp.symbols_.table_.emplace("c", null);
-    temp.symbols_.table_.emplace("putchar", null);
-    temp.symbols_.table_.emplace("getchar", null);
+    symbols.table_.emplace("x", null);
+    symbols.table_.emplace("c", null);
+    symbols.table_.emplace("putchar", null);
+    symbols.table_.emplace("getchar", null);
     // check all
     for (auto& rvalue : obj["test"].array_range()) {
         CHECK_NOTHROW(temp.lower_from_node(rvalue));
@@ -57,13 +58,14 @@ TEST_CASE("lowering.cc: Lowering::function_expression")
     using std::get;
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/function_expression");
-    auto temp = language::Lowering(obj);
+    credence::Symbol_Table<> symbols{};
+    auto temp = language::Lowering(obj, symbols);
     credence::language::literal::Literal null = language::literal::NULL_LITERAL;
 
-    temp.symbols_.table_.emplace("x", null);
-    temp.symbols_.table_.emplace("y", null);
-    temp.symbols_.table_.emplace("putchar", null);
-    temp.symbols_.table_.emplace("z", null);
+    symbols.table_.emplace("x", null);
+    symbols.table_.emplace("y", null);
+    symbols.table_.emplace("putchar", null);
+    symbols.table_.emplace("z", null);
 
     auto test1 = temp.from_function_expression_node(obj["test"]);
     auto function =
@@ -86,10 +88,11 @@ TEST_CASE("lowering.cc: Lowering::evaluated_expression")
     using std::get;
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/evaluated_expression");
-    auto temp = language::Lowering(obj);
+    credence::Symbol_Table<> symbols{};
+    auto temp = language::Lowering(obj, symbols);
     credence::language::literal::Literal null = language::literal::NULL_LITERAL;
 
-    temp.symbols_.table_.emplace("x", null);
+    symbols.table_.emplace("x", null);
 
     auto expressions = obj["test"].to_deque();
     auto test1 = temp.from_evaluated_expression_node(expressions.at(0));
@@ -109,11 +112,12 @@ TEST_CASE("lowering.cc: Lowering::from_relation_expression")
     credence::util::AST_Node obj;
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/relation_expression");
-    auto temp = language::Lowering(obj);
+    credence::Symbol_Table<> symbols{};
+    auto temp = language::Lowering(obj, symbols);
     credence::language::literal::Literal null = language::literal::NULL_LITERAL;
 
     std::vector<credence::language::hir::Data_Kind::Pointer> arguments{};
-    temp.symbols_.table_.emplace("x", null);
+    symbols.table_.emplace("x", null);
 
     auto relation_expressions = obj["test"].to_deque();
 
@@ -224,11 +228,12 @@ TEST_CASE("lowering.cc: Lowering::from_unary_expression")
     credence::util::AST_Node obj;
     obj["test"] =
         credence::test::load_json_fixture("language/lowering/unary_expression");
-    auto temp = language::Lowering(obj);
+    credence::Symbol_Table<> symbols{};
+    auto temp = language::Lowering(obj, symbols);
 
     credence::language::literal::Literal null = language::literal::NULL_LITERAL;
 
-    temp.symbols_.table_.emplace("x", null);
+    symbols.table_.emplace("x", null);
 
     auto unary_expressions = obj["test"].to_deque();
     std::shared_ptr<credence::language::hir::Data_Kind> lvalue, constant;
@@ -298,7 +303,8 @@ TEST_CASE_FIXTURE(Fixture, "lowering.cc: Lowering::from_assignment_expression")
     obj["symbols"] = assignment_symbol_table;
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/assignment_expression");
-    auto temp = language::Lowering(obj["symbols"]);
+    credence::Symbol_Table<> symbols{};
+    auto temp = language::Lowering(obj["symbols"], symbols);
     // no declaration with `auto' or `extern', should throw
     CHECK_THROWS(temp.from_assignment_expression_node(obj["test"]));
 
@@ -308,7 +314,7 @@ TEST_CASE_FIXTURE(Fixture, "lowering.cc: Lowering::from_assignment_expression")
     credence::language::literal::Literal assigned_type = { 5,
         language::literal::TYPE_LITERAL.at("int") };
 
-    temp.symbols_.table_.emplace("x", value_type);
+    symbols.table_.emplace("x", value_type);
 
     auto expr = temp.from_assignment_expression_node(obj["test"]);
 
@@ -334,12 +340,14 @@ TEST_CASE_FIXTURE(Fixture, "lowering.cc: Lowering::is_symbol")
     // not declared with `auto' or `extern', should throw
     CHECK(temp.is_symbol(obj["test"]) == false);
 
-    auto temp2 = language::Lowering(obj["symbols"]);
+    credence::Symbol_Table<> symbols2{};
+
+    auto temp2 = language::Lowering(obj["symbols"], symbols2);
     CHECK(temp2.is_symbol(obj["test"]) == false);
 
     credence::language::literal::Literal value_type =
         language::literal::NULL_LITERAL;
-    temp2.symbols_.set_symbol_by_name("x", value_type);
+    symbols2.set_symbol_by_name("x", value_type);
     CHECK(temp2.is_symbol(obj["test"]) == true);
 }
 
@@ -348,15 +356,16 @@ TEST_CASE("lowering.cc: Lowering::from_lvalue_expression")
     credence::util::AST_Node obj;
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/lvalue_expression");
-    auto temp = language::Lowering(obj);
+    credence::Symbol_Table<> symbols{};
+    auto temp = language::Lowering(obj, symbols);
     credence::language::literal::Literal empty_value =
         std::make_pair('0', std::make_pair("byte", 50));
     auto lvalues = obj["test"].to_deque();
     auto [vector, pointer, normal] =
         std::tie(lvalues.at(0), lvalues.at(1), lvalues.at(2));
-    temp.symbols_.table_["x"] = empty_value;
-    temp.symbols_.table_["y"] = empty_value;
-    temp.symbols_.table_["z"] = empty_value;
+    symbols.table_["x"] = empty_value;
+    symbols.table_["y"] = empty_value;
+    symbols.table_["z"] = empty_value;
     // test vector
     auto test1 = temp.from_lvalue_expression_node(vector);
     CHECK(test1.first == "x[50]");
@@ -375,11 +384,13 @@ TEST_CASE("lowering.cc: Lowering::from_indirect_identifier")
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/indirect_identifier");
 
-    auto temp = language::Lowering(obj["test"]);
+    credence::Symbol_Table<> symbols{};
+
+    auto temp = language::Lowering(obj["test"], symbols);
     CHECK_THROWS(temp.from_indirect_identifier_node(obj["test"]));
     credence::language::literal::Literal value =
         std::make_pair('0', std::make_pair("byte", 50));
-    temp.symbols_.table_["x"] = value;
+    symbols.table_["x"] = value;
     auto test = temp.from_indirect_identifier_node(obj["test"]);
     CHECK(test == value);
 }
@@ -389,11 +400,13 @@ TEST_CASE("lowering.cc: Lowering::from_vector_identifier")
     obj["test"] = credence::test::load_json_fixture(
         "language/lowering/vector_identifier");
 
-    auto temp = language::Lowering(obj["test"]);
+    credence::Symbol_Table<> symbols{};
+
+    auto temp = language::Lowering(obj["test"], symbols);
     CHECK_THROWS(temp.from_vector_identifier_node(obj["test"]));
     credence::language::literal::Literal test =
         std::make_pair('0', std::make_pair("byte", 50));
-    temp.symbols_.table_["x"] = test;
+    symbols.table_["x"] = test;
     CHECK(temp.from_vector_identifier_node(obj["test"]) == test);
 }
 

@@ -400,6 +400,11 @@ class Object_Table
     util::AST_Node const& hoisted_symbols() const { return hoisted_symbols_; }
     Symbol_Table<>& globals() { return globals_; }
     Symbol_Table<> const& globals() const { return globals_; }
+    Ordered_Map<LValue, Label>& union_globals() { return union_globals_; }
+    Ordered_Map<LValue, Label> const& union_globals() const
+    {
+        return union_globals_;
+    }
     Data_Section& data() { return data_; }
     Data_Section const& data() const { return data_; }
     Labels& labels() { return labels_; }

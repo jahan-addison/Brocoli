@@ -43,14 +43,16 @@ TEST_CASE("precedence.cc: queue_from_expression_operands")
     obj["functions"] =
         credence::test::load_json_fixture("language/precedence/functions");
 
-    language::Lowering lowering{ obj };
+    credence::Symbol_Table<> symbols{};
+
+    language::Lowering lowering{ obj, symbols };
     language::literal::Literal null = language::literal::NULL_LITERAL;
-    lowering.symbols_.table_.emplace("x", null);
-    lowering.symbols_.table_.emplace("double", null);
-    lowering.symbols_.table_.emplace("exp", null);
-    lowering.symbols_.table_.emplace("sub", null);
-    lowering.symbols_.table_.emplace("puts", null);
-    lowering.symbols_.table_.emplace("y", null);
+    symbols.table_.emplace("x", null);
+    symbols.table_.emplace("double", null);
+    symbols.table_.emplace("exp", null);
+    symbols.table_.emplace("sub", null);
+    symbols.table_.emplace("puts", null);
+    symbols.table_.emplace("y", null);
 
     std::string complex_expected =
         "(5:int:4) (5:int:4) * exp _p1_1 (2:int:4) = _p2_2 (5:int:4) = _p1_1 "

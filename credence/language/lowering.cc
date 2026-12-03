@@ -417,16 +417,11 @@ hir::Data_Kind::LValue Lowering::from_lvalue_expression_node(Node const& node)
             name = node["right"]["root"].to_string();
         else
             name = node["root"].to_string();
-        if (internal_symbols_.has_key(name)) {
-            if (internal_symbols_.at(name)["type"].to_string() !=
-                "function_definition")
-                lowering_error("identifier does not exist in "
-                               "current scope, did you mean "
-                               "to use extrn?",
-                    name);
-            else
-                symbols_.set_symbol_by_name(name, literal::WORD_LITERAL);
-        }
+        if (internal_symbols_.has_key(name) and not is_function(name))
+            lowering_error("identifier does not exist in "
+                           "current scope, did you mean "
+                           "to use extrn?",
+                name);
     }
     Data_Kind::LValue lvalue{};
     m::match(node["node"].to_string())(
@@ -435,6 +430,9 @@ hir::Data_Kind::LValue Lowering::from_lvalue_expression_node(Node const& node)
                 auto name = node["root"].to_string();
                 if (symbols_.is_pointer(name) or is_member_symbol(name))
                     lvalue = hir::make_lvalue(name);
+                // a function as a value is a word
+                else if (not symbols_.is_defined(name) and is_function(name))
+                    lvalue = hir::make_lvalue(name, literal::WORD_LITERAL);
                 else
                     lvalue = hir::make_lvalue(
                         name, symbols_.get_symbol_by_name(name));

@@ -97,8 +97,6 @@ void Analyzer::build_from_definitions(Node const& node)
             build_from_vector_definition(definition);
     if (node.has_key("right"))
         build_from_declarations(node["right"]);
-    objects_->hoisted_symbols() = hoisted_symbols_;
-    objects_->globals() = globals_;
     build_vector_definitions_from_symbols();
     build_vector_definitions_from_globals();
     for (auto& definition : definitions)
@@ -191,7 +189,7 @@ void Analyzer::build_global_vector(Label const& name,
     auto const& right_child_node = values;
     std::vector<literal::Literal> values_at{};
 
-    if (globals_.is_defined(name) or union_globals_.contains(name) or
+    if (globals().is_defined(name) or union_globals().contains(name) or
         unions_.contains(name))
         semantic_error("identifier is already defined in global scope", name);
 
@@ -205,13 +203,13 @@ void Analyzer::build_global_vector(Label const& name,
                 size),
             name);
 
-    globals_.set_symbol_by_name(name, values_at);
+    globals().set_symbol_by_name(name, values_at);
     for (auto& child_node : right_child_node.array_range()) {
         auto rvalue =
-            Lowering::lower(child_node, hoisted_symbols_, symbols_, globals_);
+            Lowering::lower(child_node, hoisted_symbols(), symbols_, globals());
         values_at.emplace_back(std::get<literal::Literal>(rvalue.value));
     }
-    globals_.set_symbol_by_name(name, values_at);
+    globals().set_symbol_by_name(name, values_at);
 
     auto& vector = vectors_[name];
     vector.size = size;
@@ -251,8 +249,8 @@ void Analyzer::build_from_union_definition(Node const& node)
                 name);
         auto& values = definition.tags[label];
         for (auto& constant : tag["left"].array_range()) {
-            auto rvalue =
-                Lowering::lower(constant, hoisted_symbols_, symbols_, globals_);
+            auto rvalue = Lowering::lower(
+                constant, hoisted_symbols(), symbols_, globals());
             values.emplace_back(checking::get_value_from_literal(
                 std::get<literal::Literal>(rvalue.value)));
         }
@@ -365,10 +363,10 @@ void Analyzer::build_from_variable_declaration(Node const& node)
         build_global_vector(name, 1, node["right"]);
         return;
     }
-    if (globals_.is_defined(name) or union_globals_.contains(name) or
+    if (globals().is_defined(name) or union_globals().contains(name) or
         unions_.contains(name))
         semantic_error("identifier is already defined in global scope", name);
-    globals_.set_symbol_by_name(
+    globals().set_symbol_by_name(
         name, std::vector<literal::Literal>{ literal::NULL_LITERAL });
     auto& vector = vectors_[name];
     vector.size = 1;
@@ -419,11 +417,11 @@ void Analyzer::build_from_union_declaration(Node const& node)
         semantic_error("union is not defined", label);
     for (auto& ident : node["right"].array_range()) {
         auto name = ident["root"].to_string();
-        if (globals_.is_defined(name) or union_globals_.contains(name) or
+        if (globals().is_defined(name) or union_globals().contains(name) or
             unions_.contains(name))
             semantic_error(
                 "identifier is already defined in global scope", name);
-        union_globals_[name] = label;
+        objects_->set_union_global(name, label);
     }
 }
 
@@ -432,11 +430,11 @@ void Analyzer::build_from_union_declaration(Node const& node)
  */
 void Analyzer::build_vector_definitions_from_symbols()
 {
-    auto keys = hoisted_symbols_.dump_keys();
+    auto keys = hoisted_symbols().dump_keys();
     for (LValue const& key : keys) {
-        if (hoisted_symbols_[key]["type"].to_string() == "vector_lvalue") {
+        if (hoisted_symbols()[key]["type"].to_string() == "vector_lvalue") {
             auto size = static_cast<std::size_t>(
-                hoisted_symbols_[key]["size"].to_int());
+                hoisted_symbols()[key]["size"].to_int());
             if (!objects_->vector_contains(key))
                 objects_->set_vector_definition(key, size);
         }
@@ -448,9 +446,9 @@ void Analyzer::build_vector_definitions_from_symbols()
  */
 void Analyzer::build_vector_definitions_from_globals()
 {
-    if (globals_.empty())
+    if (globals().empty())
         return;
-    for (auto i = globals_.begin_t(); i != globals_.end_t(); i++) {
+    for (auto i = globals().begin_t(); i != globals().end_t(); i++) {
         std::size_t index = 0;
         auto symbol = *i;
         auto& vector =
@@ -574,13 +572,13 @@ void Analyzer::build_from_extrn_statement(Node const& node)
     credence_assert(node.has_key("left"));
     for (auto& ident : node["left"].array_range()) {
         auto name = ident["root"].to_string();
-        if (union_globals_.contains(name)) {
-            set_union_variable(name, union_globals_.at(name));
+        if (union_globals().contains(name)) {
+            set_union_variable(name, union_globals().at(name));
             continue;
         }
-        if (!globals_.is_defined(name))
+        if (!globals().is_defined(name))
             semantic_error("symbol not defined in global scope", name);
-        symbols_.set_symbol_by_name(name, globals_.get_pointer_by_name(name));
+        symbols_.set_symbol_by_name(name, globals().get_pointer_by_name(name));
     }
 }
 
@@ -638,7 +636,7 @@ void Analyzer::build_from_goto_statement(Node const& node)
 {
     credence_assert(node.has_key("left"));
     auto label = node["left"].to_deque().front().to_string();
-    if (!hoisted_symbols_.has_key(label))
+    if (!hoisted_symbols().has_key(label))
         semantic_error("label does not exist", label);
 }
 
@@ -654,14 +652,16 @@ void Analyzer::build_from_return_statement(Node const& node)
     auto expressions = get_expression_nodes(node["left"]);
     if (expressions.empty())
         return;
-    auto checker = checking::Type_Checker{
-        get_stack_frame(), vectors_, unions_, hoisted_symbols_, &call_arguments_
-    };
+    auto checker = checking::Type_Checker{ get_stack_frame(),
+        vectors_,
+        unions_,
+        hoisted_symbols(),
+        &call_arguments_ };
     for (auto it = expressions.begin(); it != expressions.end() - 1; it++)
         checker.from_expression(
-            Lowering::lower(*it, hoisted_symbols_, symbols_, globals_).value);
+            Lowering::lower(*it, hoisted_symbols(), symbols_, globals()).value);
     checker.from_return_expression(Lowering::lower(
-        expressions.back(), hoisted_symbols_, symbols_, globals_)
+        expressions.back(), hoisted_symbols(), symbols_, globals())
             .value);
 }
 
@@ -680,12 +680,14 @@ void Analyzer::build_from_rvalue_statement(Node const& node)
 Value Analyzer::from_expression_node(Node const& node)
 {
     Value value{};
-    auto checker = checking::Type_Checker{
-        get_stack_frame(), vectors_, unions_, hoisted_symbols_, &call_arguments_
-    };
+    auto checker = checking::Type_Checker{ get_stack_frame(),
+        vectors_,
+        unions_,
+        hoisted_symbols(),
+        &call_arguments_ };
     for (auto const& expression : get_expression_nodes(node))
         value = checker.from_expression(
-            Lowering::lower(expression, hoisted_symbols_, symbols_, globals_)
+            Lowering::lower(expression, hoisted_symbols(), symbols_, globals())
                 .value);
     return value;
 }
@@ -749,13 +751,13 @@ void Analyzer::semantic_error(std::string_view message,
     std::source_location const& location)
 {
     if (stack_frame_symbol_.empty())
-        credence_compile_error(location, message, symbol, hoisted_symbols_);
+        credence_compile_error(location, message, symbol, hoisted_symbols());
     throw_compiletime_error(message,
         symbol,
         location,
         "symbol",
         stack_frame_symbol_,
-        hoisted_symbols_);
+        hoisted_symbols());
 }
 
 } // namespace credence::language::hir

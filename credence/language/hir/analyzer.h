@@ -15,6 +15,7 @@
 
 #include "checker.h"               // for Frame, Value, Vectors
 #include "types.h"                 // for Label, LValue
+#include <credence/map.h>          // for Ordered_Map
 #include <credence/object/table.h> // for Object_Table
 #include <credence/symbol.h>       // for Symbol_Table
 #include <credence/util.h> // for AST_Node, CREDENCE_PRIVATE_UNLESS_TESTED
@@ -66,15 +67,15 @@ class Analyzer
     Analyzer() = delete;
     Analyzer(Analyzer const&) = delete;
     Analyzer& operator=(Analyzer const&) = delete;
-    // the move of the easyjson node of the hoisted symbols may throw
+    // the move of the symbol table may throw
     // NOLINTBEGIN(performance-noexcept-move-constructor,bugprone-exception-escape)
     Analyzer(Analyzer&&) = default;
     Analyzer& operator=(Analyzer&&) = default;
     // NOLINTEND(performance-noexcept-move-constructor,bugprone-exception-escape)
     explicit Analyzer(util::AST_Node const& hoisted_symbols)
-        : hoisted_symbols_(hoisted_symbols)
-        , objects_(std::make_shared<object::Object_Table>())
+        : objects_(std::make_shared<object::Object_Table>())
     {
+        objects_->hoisted_symbols() = hoisted_symbols;
     }
 
   public:
@@ -137,19 +138,22 @@ class Analyzer
     // clang-format on
 
   private:
+    Node const& hoisted_symbols() { return objects_->hoisted_symbols(); }
+    Symbol_Table<>& globals() { return objects_->globals(); }
+    Ordered_Map<LValue, Label>& union_globals()
+    {
+        return objects_->union_globals();
+    }
+
     void semantic_error(std::string_view message,
         std::string_view symbol,
         std::source_location const& location = std::source_location::current());
 
     // clang-format off
   CREDENCE_PRIVATE_UNLESS_TESTED:
-    Node hoisted_symbols_;
     Symbol_Table<> symbols_{};
-    Symbol_Table<> globals_{};
     checking::Vectors vectors_{};
     checking::Unions unions_{};
-    // each global union variable and the label of its union definition
-    std::map<LValue, Label> union_globals_{};
     // each global variable with no initial value
     std::set<LValue> unset_globals_{};
     std::map<Label, checking::Frame> frames_{};

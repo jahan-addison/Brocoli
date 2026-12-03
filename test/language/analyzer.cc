@@ -210,7 +210,7 @@ main() {
 }
 )b",
         ast);
-    REQUIRE(analyzer.union_globals_.at("k") == "data_t");
+    REQUIRE(analyzer.objects_->union_globals().at("k") == "data_t");
     REQUIRE(analyzer.frames_.at("main").unions.at("k") == "data_t");
     CHECK(has_semantic_error(
         "union data_t k; main() { }", "union is not defined"));

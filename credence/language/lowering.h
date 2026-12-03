@@ -86,15 +86,8 @@ class Lowering
 
   public:
     explicit Lowering(util::AST_Node const& internal_symbols,
-        Symbol_Table<> const& symbols = {})
-        : internal_symbols_(internal_symbols)
-        , symbols_(symbols)
-    {
-    }
-
-    explicit Lowering(util::AST_Node const& internal_symbols,
-        Symbol_Table<> const& symbols,
-        Symbol_Table<> const& globals)
+        Symbol_Table<> const& symbols = empty_symbols(),
+        Symbol_Table<> const& globals = empty_symbols())
         : internal_symbols_(internal_symbols)
         , symbols_(symbols)
         , globals_(globals)
@@ -131,7 +124,7 @@ class Lowering
     }
 
     /**
-     * @brief Whether an lvalue is a member of a symbol, e.g. `m.ab`
+     * @brief Check if an lvalue is a member of a symbol, e.g. `m.ab`
      *
      * The type checker resolves the member against the union of its symbol
      */
@@ -145,6 +138,16 @@ class Lowering
     inline bool is_defined(std::string const& label)
     {
         return internal_symbols_.has_key(label);
+    }
+
+    /**
+     * @brief Check if a label is a function in the hoisted symbols
+     */
+    inline bool is_function(std::string const& label)
+    {
+        return internal_symbols_.has_key(label) and
+               internal_symbols_.at(label)["type"].to_string() ==
+                   "function_definition";
     }
 
     // clang-format off
@@ -181,6 +184,15 @@ class Lowering
     Literal from_constant_literal_node(Node const& node);
 
   private:
+    /**
+     * @brief Get an empty symbol table for a lowering with no scope
+     */
+    static Symbol_Table<> const& empty_symbols()
+    {
+        static Symbol_Table<> const symbols{};
+        return symbols;
+    }
+
     void lowering_error(
         std::string_view message,
         std::string_view symbol,
@@ -196,9 +208,9 @@ class Lowering
         "unary_expression" };
     // clang-format off
   CREDENCE_PRIVATE_UNLESS_TESTED:
-    util::AST_Node internal_symbols_;
-    Symbol_Table<> symbols_{};
-    Symbol_Table<> globals_{};
+    util::AST_Node const& internal_symbols_;
+    Symbol_Table<> const& symbols_;
+    Symbol_Table<> const& globals_;
 };
 
 // clang-format on
