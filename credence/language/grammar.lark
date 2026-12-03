@@ -84,7 +84,7 @@ if_statement       : "if" "(" rvalue ")" statement [ "else" statement ]
 
 return_statement   : "return" [ ( "(" rvalue ")" ) ] SEMI_COLON
 
-rvalue_statement   :  expression +
+rvalue_statement   :  expression
 
 block_statement    :  ( "{" (statement) *  "}" )
 

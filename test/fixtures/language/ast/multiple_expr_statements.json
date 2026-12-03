@@ -38,7 +38,13 @@
                     "="
                   ]
                 }
-              ],
+              ]
+            ],
+            "node": "statement",
+            "root": "rvalue"
+          },
+          {
+            "left": [
               [
                 {
                   "left": {

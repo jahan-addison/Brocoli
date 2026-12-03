@@ -48,7 +48,13 @@
                     "="
                   ]
                 }
-              ],
+              ]
+            ],
+            "node": "statement",
+            "root": "rvalue"
+          },
+          {
+            "left": [
               [
                 {
                   "left": {
@@ -70,7 +76,13 @@
                     "="
                   ]
                 }
-              ],
+              ]
+            ],
+            "node": "statement",
+            "root": "rvalue"
+          },
+          {
+            "left": [
               [
                 {
                   "left": {
@@ -92,7 +104,13 @@
                     "="
                   ]
                 }
-              ],
+              ]
+            ],
+            "node": "statement",
+            "root": "rvalue"
+          },
+          {
+            "left": [
               [
                 {
                   "left": {
@@ -114,7 +132,13 @@
                     "="
                   ]
                 }
-              ],
+              ]
+            ],
+            "node": "statement",
+            "root": "rvalue"
+          },
+          {
+            "left": [
               [
                 {
                   "left": {
@@ -136,7 +160,13 @@
                     "="
                   ]
                 }
-              ],
+              ]
+            ],
+            "node": "statement",
+            "root": "rvalue"
+          },
+          {
+            "left": [
               [
                 {
                   "left": {
@@ -158,7 +188,13 @@
                     "="
                   ]
                 }
-              ],
+              ]
+            ],
+            "node": "statement",
+            "root": "rvalue"
+          },
+          {
+            "left": [
               [
                 {
                   "left": {
@@ -180,7 +216,13 @@
                     "="
                   ]
                 }
-              ],
+              ]
+            ],
+            "node": "statement",
+            "root": "rvalue"
+          },
+          {
+            "left": [
               [
                 {
                   "left": {
@@ -202,7 +244,13 @@
                     "="
                   ]
                 }
-              ],
+              ]
+            ],
+            "node": "statement",
+            "root": "rvalue"
+          },
+          {
+            "left": [
               [
                 {
                   "left": {

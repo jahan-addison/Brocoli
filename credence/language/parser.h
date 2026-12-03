@@ -104,9 +104,7 @@ class Parser
     Node parse_expression();
 
   private:
-    bool at_statement_keyword() const;
     bool at_label() const;
-    bool at_expression_start() const;
 
   CREDENCE_PRIVATE_UNLESS_TESTED:
     Node parse_rvalue();

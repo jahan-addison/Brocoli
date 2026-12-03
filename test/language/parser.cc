@@ -239,8 +239,8 @@ TEST_CASE("parser.cc: string literal")
     SETUP_PARSE_FIXTURE_AND_TEST_AST("string_literal");
 }
 
-TEST_CASE("parser.cc: consecutive expression statements merge into one "
-          "rvalue_statement")
+TEST_CASE("parser.cc: consecutive expression statements are separate "
+          "rvalue statements")
 {
     SETUP_PARSE_FIXTURE_AND_TEST_AST("multiple_expr_statements");
 }

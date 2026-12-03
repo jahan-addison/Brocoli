@@ -430,28 +430,6 @@ Parser::Node Parser::parse_function_body()
 }
 
 /**
- * @brief Check if the current token starts a keyword statement
- *
- * 'case' and 'else' end a run of rvalue statements, `x = 1; else`, where
- * 'case' is part of a switch and 'else' part of an if
- */
-bool Parser::at_statement_keyword() const
-{
-    return m::match(current().type)(
-        m::pattern | m::or_(Token_Type::KEYWORD_AUTO,
-                         Token_Type::KEYWORD_EXTRN,
-                         Token_Type::KEYWORD_IF,
-                         Token_Type::KEYWORD_WHILE,
-                         Token_Type::KEYWORD_SWITCH,
-                         Token_Type::KEYWORD_BREAK,
-                         Token_Type::KEYWORD_GOTO,
-                         Token_Type::KEYWORD_RETURN,
-                         Token_Type::KEYWORD_CASE,
-                         Token_Type::KEYWORD_ELSE) = [] { return true; },
-        m::pattern | m::_ = [] { return false; });
-}
-
-/**
  * @brief Check if the current token is a NAME immediately followed by ':'
  */
 bool Parser::at_label() const
@@ -652,17 +630,7 @@ Parser::Node Parser::parse_return_statement()
 }
 
 /**
- * @brief Check if another expression can start here within an rvalue_statement
- */
-bool Parser::at_expression_start() const
-{
-    return !at_statement_keyword() && !at_label() &&
-           !check(Token_Type::LBRACE) && !check(Token_Type::RBRACE) &&
-           !check(Token_Type::END_OF_FILE);
-}
-
-/**
- * @brief Parse one ";" or "rvalue ;", the unit rvalue_statement repeats
+ * @brief Parse one ";" or "rvalue ;"
  */
 Parser::Node Parser::parse_expression()
 {
@@ -675,15 +643,12 @@ Parser::Node Parser::parse_expression()
 }
 
 /**
- * @brief Parse expression+, consecutive expression statements as one
+ * @brief Parse an expression statement
  */
 Parser::Node Parser::parse_rvalue_statement()
 {
     auto left = util::AST::array();
     left.append(parse_expression());
-    while (at_expression_start()) {
-        left.append(parse_expression());
-    }
     return make_node("statement", json_string("rvalue"), left, std::nullopt);
 }
 
