@@ -536,6 +536,7 @@ void Statement_Builder::build_from_extrn_statement(Node const& node,
             if (!context_.globals_.is_pointer(name)) {
                 auto global_symbol = context_.globals_.get_symbol_by_name(name);
                 auto union_symbol = std::get<std::string>(global_symbol.first);
+                context_.symbols_.set_symbol_by_name(name, global_symbol);
                 if (context_.unions_.contains(union_symbol)) {
                     instructions.emplace_back(
                         make_quadruple(Instruction::GLOBL, name, union_symbol));
