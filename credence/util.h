@@ -63,6 +63,11 @@ class JSON;
 #define CREDENCE_PROTECTED_UNLESS_TESTED protected
 #endif
 
+// a pure virtual function, `virtual void f() PURE;`
+#ifndef PURE
+#define PURE = 0
+#endif
+
 namespace credence {
 
 namespace util {

@@ -13,17 +13,14 @@
 
 #pragma once
 
-#include <credence/ir/context.h>     // for ITA_Context
-#include <credence/ir/instruction.h> // for Instructions, Quadruple, emit_to
-#include <credence/ir/statement.h>   // for Statement_Builder
-#include <credence/symbol.h>         // for Symbol_Table
-#include <credence/util.h> // for AST_Node, CREDENCE_PRIVATE_UNLESS_TESTED
-#include <cstddef>         // for size_t
-#include <ostream>         // for ostream
-#include <string>          // for basic_string, string
-#include <string_view>     // for string_view
-#include <utility>         // for pair
-#include <vector>          // for vector
+#include <credence/ir/context.h>             // for ITA_Context
+#include <credence/ir/instruction.h>         // for Instructions
+#include <credence/ir/statement/statement.h> // for build_from_block_statement
+#include <credence/util.h>                   // for AST_Node
+#include <cstddef>                           // for size_t
+#include <string>                            // for basic_string, string
+#include <string_view>                       // for string_view
+#include <vector>                            // for vector
 
 /****************************************************************************
  * Instruction Tuple Abstraction
@@ -57,95 +54,54 @@
 
 namespace credence::ir {
 
+using ITA_Context = detail::ITA_Context;
+
 /**
- * @brief Instruction Tuple Abstraction of a program's definitions, with a
- * statement builder for each function body
+ * @brief Build the function label from a parameter pack
+ *  Example:
+ *     __main(argc,argv):
  */
-class ITA : public detail::ITA_Context
+constexpr std::string build_function_label_from_parameters(
+    std::string_view name,
+    std::vector<std::string> const& parameters)
 {
-  public:
-    using Node = util::AST_Node;
-    using Instruction_Pair = std::pair<Symbol_Table<>, Instructions>;
-
-  public:
-    explicit ITA() = default;
-    explicit ITA(Node const& internal_symbols)
-        : ITA_Context(internal_symbols)
-    {
+    auto label = std::string{ "__" };
+    label.append(name);
+    label.append("(");
+    if (!parameters.empty()) {
+        for (auto it = parameters.begin(); it != parameters.end(); it++) {
+            label.append(*it);
+            if (it != parameters.end() - 1)
+                label.append(",");
+        }
     }
+    label.append(")");
+    return label;
+}
 
-    ITA(ITA const&) = delete;
-    ITA& operator=(ITA const&) = delete;
-    ITA(ITA&&) = delete;
-    ITA& operator=(ITA&&) = delete;
-    ~ITA() = default;
+Instructions build_from_definitions(ITA_Context& context,
+    util::AST_Node const& node);
+Instructions build_from_function_definition(ITA_Context& context,
+    util::AST_Node const& node);
+void build_from_vector_definition(ITA_Context& context,
+    util::AST_Node const& node);
+void build_from_union_definition(ITA_Context& context,
+    util::AST_Node const& node);
+void build_from_global_vector(ITA_Context& context,
+    std::string const& name,
+    std::size_t size,
+    util::AST_Node const& values);
 
-  public:
-    /**
-     * @brief Get the statement builder
-     */
-    Statement_Builder& statements() { return statements_; }
-
-  public:
-    /**
-     * @brief Emit the instructions to a std::ostream, tab-indented if set
-     */
-    inline void emit(std::ostream& os, bool indent = false)
-    { // not constexpr until C++23
-        for (auto const& i : instructions_)
-            detail::emit_to(os, i, indent);
-    }
-
-  public:
-    /**
-     * @brief Instructions factory methods
-     */
-    static inline Instructions make_ita_instructions(
-        ITA::Node const& internal_symbols,
-        ITA::Node const& node)
-    {
-        auto ita = ITA{ internal_symbols };
-        return ita.build_from_definitions(node);
-    }
-    static inline Instruction_Pair make_ita_instructions_with_globals(
-        ITA::Node const& internal_symbols,
-        ITA::Node const& node)
-    {
-        auto ita = ITA{ internal_symbols };
-        return std::pair<Symbol_Table<>&, Instructions>(
-            ita.globals_, ita.build_from_definitions(node));
-    }
-
-  public:
-    Instructions build_from_definitions(Node const& node);
-
-  private:
-    using Parameters = std::vector<std::string>;
-
-    // clang-format off
-  CREDENCE_PRIVATE_UNLESS_TESTED:
-    Instructions build_from_function_definition(Node const& node);
-    void build_from_vector_definition(Node const& node);
-    void build_from_union_definition(Node const& node);
-    void build_from_global_vector(std::string const& name,
-        std::size_t size,
-        Node const& values);
-    constexpr std::string build_function_label_from_parameters(
-        std::string_view name,
-        Parameters const& parameters);
-    // clang-format on
-
-  private:
-    Instructions instructions_;
-    Statement_Builder statements_{ *this };
-};
-
-inline ITA::Instruction_Pair make_ita_instructions(
-    util::AST_Node const& internals_symbols,
-    util::AST_Node const& definitions)
+/**
+ * @brief Create the ITA instructions of a program from its symbols and
+ * definitions
+ */
+inline Instructions make_ita_instructions(
+    util::AST_Node const& internal_symbols,
+    util::AST_Node const& node)
 {
-    return ITA::make_ita_instructions_with_globals(
-        internals_symbols, definitions);
+    auto context = ITA_Context{ internal_symbols };
+    return build_from_definitions(context, node);
 }
 
 } // namespace credence::ir

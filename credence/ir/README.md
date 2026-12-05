@@ -2,18 +2,18 @@
 
 The intermediate representation (IR) is formalized as a linear four-tuple, named the Instruction Tuple Abstraction (ITA). The ITA comprises a collection of platform-independent instructions that approximate the structure and semantics of a target machine language.
 
-The `ITA` in [`ita.cc`](/credence/ir/ita.cc) translates the program's definitions, and its `Statement_Builder` in [`statement.cc`](/credence/ir/statement.cc) walks each function body statement by statement. For a statement holding an expression, `ast_to_ita_instructions` in [`temporary.cc`](/credence/ir/temporary.cc) gets a queue back from `Lowering` and `Shunting_Yard` (see [the language frontend](/credence/language/README.md) for that part), its rvalues in reverse polish form. From there it's constructed by two stacks, an operand stack and a temporary stack: the operand stack is derived from that queue, and the temporary stack serves to decouple operands, enabling data types to be encoded within a three- or four-tuple framework. The detailed algorithm for temporary stack construction is provided in [`temporary.h`](/credence/ir/temporary.h).
+[`ita.cc`](/credence/ir/ita.cc) translates the program's definitions, and [`statement/`](/credence/ir/statement/statement.h) walks each function body statement by statement, a file for each kind of statement. For a statement holding an expression, `ast_to_ita_instructions` in [`temporary/`](/credence/ir/temporary/temporary.h) gets a queue back from `Lowering` and `Shunting_Yard` (see [the language frontend](/credence/language/README.md) for that part), its rvalues in reverse polish form. From there it's constructed by two stacks, an operand stack and a temporary stack: the operand stack is derived from that queue, and the temporary stack serves to decouple operands, enabling data types to be encoded within a three- or four-tuple framework. The two stacks are an `Operand_Stacks`, which keeps their order, and the algorithm's details are in [`temporary.h`](/credence/ir/temporary/temporary.h).
 
 ## Files
 
 * [`instruction.h`](/credence/ir/instruction.h) - the instruction set, quadruples, temporaries, and labels
 * [`branch.h`](/credence/ir/branch.h) - the branch state, the label stack of each `if`, `while`, and `case`
-* [`context.h`](/credence/ir/context.h) - the state the ITA and its statement builder share
-* [`statement.h`](/credence/ir/statement.h) - the `Statement_Builder`, the statements of a function body
-* [`ita.h`](/credence/ir/ita.h) - the `ITA`, the definitions of a program and each function
-* [`temporary.h`](/credence/ir/temporary.h) - the expressions, from queue to quadruples
-* [`visitor.h`](/credence/ir/visitor.h) - the `IR_Visitor`, a hook for each instruction that each backend implements, and the `Frame_Visitor`, each function's frame in the object table
-* [`inserter.h`](/credence/ir/inserter.h) - the `Assignment_Inserter`, the typed value of each assignment
+* [`context.h`](/credence/ir/context.h) - the state the ITA and its statements share
+* [`statement/`](/credence/ir/statement/statement.h) - the statements of a function body, as functions over the context
+* [`ita.h`](/credence/ir/ita.h) - the definitions of a program and each function, and `make_ita_instructions`
+* [`temporary/`](/credence/ir/temporary/temporary.h) - the expressions, from queue to quadruples
+* [`visitor.h`](/credence/ir/visitor.h) - the `IR_Visitor`, a `PURE` hook for each instruction that every visitor implements, and the `Frame_Visitor`, each function's frame in the object table
+* [`assignment/`](/credence/ir/assignment/assignment.h) - the typed value of each assignment, classified by its operands, with a handler for each kind
 * [`generator.h`](/credence/ir/generator.h) - `make_ir`, a program's object table and instructions
 
 ## Instructions
@@ -100,7 +100,7 @@ A `GOTO` directly after another `GOTO` is unreachable, and the ITA drops it when
 
 ## Frame Visitor
 
-The `Frame_Visitor` visits the IR and records each function's frame in the [object table](/credence/object/README.md) built by [semantic analysis](/credence/language/README.md#semantic-analysis) - its labels, locals, call arguments, return value, and where it begins and ends. Its `Assignment_Inserter` inserts the typed value of each assignment, to a local, a temporary, a pointer, or a vector element. Type checking and out-of-range boundary checks are done before the IR is constructed, so neither raises compile errors in the IR. Each string, float, and double literal is recorded for the data section, including the operands of a binary expression and the value of a `RET`. The result provides a base for generating type- and size-safe platform-specific machine code.
+The `Frame_Visitor` visits the IR and records each function's frame in the [object table](/credence/object/README.md) built by [semantic analysis](/credence/language/README.md#semantic-analysis) - its labels, locals, call arguments, return value, and where it begins and ends. Each assignment is classified, and the handler of its kind inserts its typed value, to a local, a temporary, a pointer, or a vector element. Type checking and out-of-range boundary checks are done before the IR is constructed, so neither raises compile errors in the IR. Each string, float, and double literal is recorded for the data section, including the operands of a binary expression and the value of a `RET`. The result provides a base for generating type- and size-safe platform-specific machine code.
 
 
 ## Example:

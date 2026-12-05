@@ -1046,7 +1046,7 @@ void Operand_Inserter::insert_from_mnemonic_operand(LValue const& lhs,
 /**
  * @brief Insert a unary expression on its operand
  *
- * See ir/temporary.h for unary expression temporaries
+ * See ir/temporary/temporary.h for unary expression temporaries
  *
  *  Example:
  *

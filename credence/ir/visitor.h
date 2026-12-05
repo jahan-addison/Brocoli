@@ -13,7 +13,7 @@
 
 #pragma once
 
-#include <credence/ir/inserter.h>    // for Assignment_Inserter
+#include <credence/ir/assignment/assignment.h> // for Context, insert
 #include <credence/ir/instruction.h> // for Instruction, Quadruple, Instructions
 #include <credence/language/hir/analyzer.h> // for Object_Table_PTR
 #include <credence/object/table.h>          // for Object_Table, Function, Stack
@@ -28,8 +28,9 @@
  * IR Visitor
  *
  * Visits each ITA instruction in order, with a hook for each instruction that
- * a visitor may override. The frame visitor records each function's frame in
- * the object table, and passes each assignment to the assignment inserter.
+ * every visitor implements, and a hook before and after each that a visitor
+ * may override. The frame visitor records each function's frame in
+ * the object table, and inserts each assignment with its handler.
  *
  *  Example:
  *
@@ -45,7 +46,7 @@
  *
  *    from_label_ita        // __add(x,y):
  *    from_func_start_ita   // functions["add"]
- *    from_mov_ita          // _t2 = x + y, by the assignment inserter
+ *    from_mov_ita          // _t2 = x + y, by its assignment handler
  *    from_return_ita       // ret: (_t2, x + y)
  *    from_label_ita        // labels: {_L1}
  *    from_leave_ita
@@ -54,6 +55,8 @@
  ****************************************************************************/
 
 namespace credence::ir {
+
+using Object_Table_PTR = language::hir::Object_Table_PTR;
 
 /**
  * @brief Visitor of each ITA instruction kind
@@ -88,21 +91,24 @@ class IR_Visitor
     virtual void after_instruction() {}
 
   public:
-    virtual void from_func_start_ita(Label const&) {}
-    virtual void from_func_end_ita(Quadruple const&) {}
-    virtual void from_label_ita(Quadruple const&) {}
-    virtual void from_goto_ita(Quadruple const&) {}
-    virtual void from_locl_ita(Quadruple const&) {}
-    virtual void from_globl_ita(Quadruple const&) {}
-    virtual void from_if_ita(Quadruple const&) {}
-    virtual void from_jmp_e_ita(Quadruple const&) {}
-    virtual void from_push_ita(Quadruple const&) {}
-    virtual void from_pop_ita(Quadruple const&) {}
-    virtual void from_call_ita(Quadruple const&) {}
-    virtual void from_cmp_ita(Quadruple const&) {}
-    virtual void from_mov_ita(Quadruple const&) {}
-    virtual void from_return_ita(Quadruple const&) {}
-    virtual void from_leave_ita(Quadruple const&) {}
+    /**
+     * @brief A hook for each instruction, which every visitor implements
+     */
+    virtual void from_func_start_ita(Label const&) PURE;
+    virtual void from_func_end_ita(Quadruple const&) PURE;
+    virtual void from_label_ita(Quadruple const&) PURE;
+    virtual void from_goto_ita(Quadruple const&) PURE;
+    virtual void from_locl_ita(Quadruple const&) PURE;
+    virtual void from_globl_ita(Quadruple const&) PURE;
+    virtual void from_if_ita(Quadruple const&) PURE;
+    virtual void from_jmp_e_ita(Quadruple const&) PURE;
+    virtual void from_push_ita(Quadruple const&) PURE;
+    virtual void from_pop_ita(Quadruple const&) PURE;
+    virtual void from_call_ita(Quadruple const&) PURE;
+    virtual void from_cmp_ita(Quadruple const&) PURE;
+    virtual void from_mov_ita(Quadruple const&) PURE;
+    virtual void from_return_ita(Quadruple const&) PURE;
+    virtual void from_leave_ita(Quadruple const&) PURE;
 
     // clang-format off
   CREDENCE_PROTECTED_UNLESS_TESTED:
@@ -113,7 +119,7 @@ class IR_Visitor
 using Instructions_PTR = std::shared_ptr<Instructions>;
 
 /**
- * @brief IR visitor of each function's frame, with an assignment inserter
+ * @brief IR visitor of each function's frame and its assignments
  */
 class Frame_Visitor : public IR_Visitor
 {
@@ -125,7 +131,6 @@ class Frame_Visitor : public IR_Visitor
     explicit Frame_Visitor(util::AST_Node const& hoisted_symbols)
         : objects_(std::make_shared<object::Object_Table>())
         , instructions_(std::make_shared<Instructions>())
-        , inserter_(objects_)
     {
         objects_->hoisted_symbols() = hoisted_symbols;
         objects_->globals() = Symbol_Table<>{};
@@ -134,7 +139,6 @@ class Frame_Visitor : public IR_Visitor
     explicit Frame_Visitor(Object_Table_PTR objects, Instructions& instructions)
         : objects_(std::move(objects))
         , instructions_(std::make_shared<Instructions>(std::move(instructions)))
-        , inserter_(objects_)
     {
     }
 
@@ -147,15 +151,21 @@ class Frame_Visitor : public IR_Visitor
     inline void visit() { visit(*instructions_); }
 
     /**
-     * @brief Get the assignment inserter
+     * @brief Get the context of an assignment in the current frame
      */
-    Assignment_Inserter& inserter() { return inserter_; }
+    assignment::Context get_assignment_context()
+    {
+        return { *objects_, get_stack_frame() };
+    }
 
   public:
     Object_Table_PTR& get_objects() { return objects_; }
     Instructions_PTR& get_instructions() { return instructions_; }
-    constexpr bool is_stack_frame() const { return inserter_.is_stack_frame(); }
-    object::Function& get_stack_frame() { return inserter_.get_stack_frame(); }
+    constexpr bool is_stack_frame() const { return not frame_symbol_.empty(); }
+    object::Function& get_stack_frame()
+    {
+        return objects_->get_stack_frame(frame_symbol_);
+    }
 
   public:
     void from_func_start_ita(Label const& label) override;
@@ -168,14 +178,24 @@ class Frame_Visitor : public IR_Visitor
     void from_return_ita(Quadruple const& instruction) override;
     void from_mov_ita(Quadruple const& instruction) override
     {
-        inserter_.insert(instruction);
+        auto context = get_assignment_context();
+        assignment::insert(context, instruction);
     }
+
+    // instructions with no frame state
+    void from_goto_ita(Quadruple const&) override {}
+    void from_if_ita(Quadruple const&) override {}
+    void from_jmp_e_ita(Quadruple const&) override {}
+    void from_call_ita(Quadruple const&) override {}
+    void from_cmp_ita(Quadruple const&) override {}
+    void from_leave_ita(Quadruple const&) override {}
 
     // clang-format off
   CREDENCE_PRIVATE_UNLESS_TESTED:
     Object_Table_PTR objects_;
     Instructions_PTR instructions_;
-    Assignment_Inserter inserter_;
+    // the current function, empty between functions
+    Label frame_symbol_{};
     // the arguments of the next call, pushed by PUSH
     object::Stack stack{};
     // clang-format on

@@ -13,16 +13,16 @@
 
 #include <credence/ir/visitor.h>
 
-#include <algorithm>                 // for find_if
-#include <credence/error.h>          // for credence_assert
-#include <credence/ir/inserter.h>    // for is_single_typed_rvalue
-#include <credence/ir/instruction.h> // for Instruction, Quadruple
-#include <credence/object/table.h>   // for Object_Table, Function
-#include <credence/types.h>          // for get_label_as_human_readable
-#include <credence/util.h>           // for str_trim_ws
-#include <iterator>                  // for next
-#include <string>                    // for basic_string, string
-#include <tuple>                     // for get
+#include <algorithm>                           // for find_if
+#include <credence/error.h>                    // for credence_assert
+#include <credence/ir/assignment/assignment.h> // for is_single_typed_rvalue
+#include <credence/ir/instruction.h>           // for Instruction, Quadruple
+#include <credence/object/table.h>             // for Object_Table, Function
+#include <credence/types.h> // for get_label_as_human_readable
+#include <credence/util.h>  // for str_trim_ws
+#include <iterator>         // for next
+#include <string>           // for basic_string, string
+#include <tuple>            // for get
 
 namespace credence::ir {
 
@@ -95,7 +95,7 @@ void Frame_Visitor::from_func_start_ita(Label const& label)
     Label human_label = type::get_label_as_human_readable(label);
     auto& frame = objects_->get_stack_frame(human_label);
     frame.address_location[0] = instruction_index + 1;
-    inserter_.set_stack_frame(human_label);
+    frame_symbol_ = human_label;
 }
 
 /**
@@ -106,7 +106,7 @@ void Frame_Visitor::from_func_end_ita(Quadruple const&)
     if (is_stack_frame())
         get_stack_frame().address_location[1] = instruction_index - 1;
 
-    inserter_.clear_stack_frame();
+    frame_symbol_.clear();
 }
 
 /**
@@ -176,7 +176,7 @@ void Frame_Visitor::from_return_ita(Quadruple const& instruction)
     auto return_rvalue = util::str_trim_ws(std::get<1>(instruction));
     auto& frame = get_stack_frame();
     // a returned literal, such as a string, is a data section literal
-    if (is_single_typed_rvalue(return_rvalue))
+    if (assignment::is_single_typed_rvalue(return_rvalue))
         objects_->data().insert(
             type::get_typed_rvalue_from_string(return_rvalue));
     objects_->set_stack_frame_return_value(return_rvalue, frame, stack);

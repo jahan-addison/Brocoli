@@ -1,7 +1,8 @@
 #include <doctest/doctest.h> // for ResultBuilder, CHECK, TestCase
 
 #include <credence/ir/generator.h> // for make_ir, emit
-#include <credence/ir/ita.h>       // for ITA
+#include <credence/ir/ita.h>       // for ITA_Context, make_ita_instructions
+#include <credence/ir/statement/statement.h> // for build_from_block_statement
 #include <credence/language/literal.h> // for Value_Type, TYPE_LITERAL, Byte, NULL_L...
 #include <credence/language/parser.h>         // for Parser
 #include <credence/language/symbol_builder.h> // for Symbol_Builder
@@ -31,13 +32,14 @@ struct ITA_Fixture
     const Node global_symbols =
         credence::test::load_json_fixture("ir/ita/global_symbols");
 
-    static inline credence::ir::ITA ITA_hoisted(Node const& node)
+    static inline credence::ir::ITA_Context ITA_hoisted(Node const& node)
     {
-        return credence::ir::ITA{ node };
+        return credence::ir::ITA_Context{ node };
     }
-    static inline credence::ir::ITA ITA_with_tail_branch(Node const& node)
+    static inline credence::ir::ITA_Context ITA_with_tail_branch(
+        Node const& node)
     {
-        return credence::ir::ITA{ node };
+        return credence::ir::ITA_Context{ node };
     }
 
     inline void TEST_DEFINITIONS_WITH(Node const& node, std::string_view test)
@@ -45,7 +47,7 @@ struct ITA_Fixture
         auto os_test = std::ostringstream();
         auto ita = ITA_hoisted(definitions_symbols);
         auto test_instructions =
-            credence::ir::ITA::make_ita_instructions(definitions_symbols, node);
+            credence::ir::make_ita_instructions(definitions_symbols, node);
         for (auto const& inst : test_instructions) {
             EMIT(os_test, inst);
         }
@@ -58,7 +60,7 @@ struct ITA_Fixture
     {
         auto os_test = std::ostringstream();
         auto test_instructions =
-            credence::ir::ITA::make_ita_instructions(symbols, node);
+            credence::ir::make_ita_instructions(symbols, node);
         for (auto const& inst : test_instructions) {
             EMIT(os_test, inst);
         }
@@ -74,7 +76,8 @@ struct ITA_Fixture
         for (auto const& s : nulls)
             ita.symbols_.table_.emplace(
                 s, credence::language::literal::NULL_LITERAL);
-        auto test_instructions = ita.build_from_function_definition(node);
+        auto test_instructions =
+            credence::ir::build_from_function_definition(ita, node);
         for (auto const& inst : test_instructions) {
             EMIT(os_test, inst);
         }
@@ -92,7 +95,8 @@ struct ITA_Fixture
             tail ? ITA_with_tail_branch(symbols) : ITA_hoisted(symbols);
         hoisted.make_root_branch();
         auto test_instructions =
-            hoisted.statements().build_from_block_statement(node, ret);
+            credence::ir::statement::build_from_block_statement(
+                hoisted, node, ret);
         for (auto const& inst : test_instructions) {
             EMIT(os_test, inst);
         }
@@ -114,7 +118,8 @@ struct ITA_Fixture
             hoisted.symbols_.table_.emplace(
                 s, credence::language::literal::NULL_LITERAL);
         auto test_instructions =
-            hoisted.statements().build_from_block_statement(node, ret);
+            credence::ir::statement::build_from_block_statement(
+                hoisted, node, ret);
         for (auto const& inst : test_instructions) {
             EMIT(os_test, inst);
         }
@@ -132,7 +137,7 @@ struct ITA_Fixture
             hoisted.symbols_.table_.emplace(
                 s, credence::language::literal::NULL_LITERAL);
         auto test_instructions =
-            hoisted.statements().build_from_return_statement(node);
+            credence::ir::statement::build_from_return_statement(hoisted, node);
         for (auto const& inst : test_instructions) {
             EMIT(os_test, inst);
         }
@@ -150,14 +155,14 @@ struct ITA_Fixture
             hoisted.symbols_.table_.emplace(
                 s, credence::language::literal::NULL_LITERAL);
         auto test_instructions =
-            hoisted.statements().build_from_rvalue_statement(node);
+            credence::ir::statement::build_from_rvalue_statement(hoisted, node);
         for (auto const& inst : test_instructions) {
             EMIT(os_test, inst);
         }
         REQUIRE(os_test.str() == test);
     }
 
-    credence::ir::ITA ita_;
+    credence::ir::ITA_Context ita_;
 };
 
 TEST_CASE_FIXTURE(ITA_Fixture, "ir/ita.cc: integration test")
@@ -453,8 +458,8 @@ TEST_CASE_FIXTURE(ITA_Fixture, "ir/ita.cc: build_from_extrn_statement")
     auto ita = ITA_hoisted(obj);
     credence::ir::Instructions instructions{};
 
-    CHECK_THROWS(
-        ita.statements().build_from_extrn_statement(obj["test"], instructions));
+    CHECK_THROWS(credence::ir::statement::build_from_extrn_statement(
+        ita, obj["test"], instructions));
 
     ita.globals_.addr_.emplace("a",
         credence::language::literal::Array{
@@ -466,8 +471,8 @@ TEST_CASE_FIXTURE(ITA_Fixture, "ir/ita.cc: build_from_extrn_statement")
         credence::language::literal::Array{
             credence::language::literal::NULL_LITERAL });
 
-    CHECK_NOTHROW(
-        ita.statements().build_from_extrn_statement(obj["test"], instructions));
+    CHECK_NOTHROW(credence::ir::statement::build_from_extrn_statement(
+        ita, obj["test"], instructions));
 
     CHECK_EQ(ita.symbols_.is_defined("a"), true);
     CHECK_EQ(ita.symbols_.is_defined("b"), true);
@@ -492,7 +497,7 @@ TEST_CASE_FIXTURE(ITA_Fixture, "ir/ita.cc: build_from_vector_definition")
 
     auto vector = obj["test"];
     auto ita = ITA_hoisted(obj["symbols"]);
-    ita.build_from_vector_definition(vector);
+    credence::ir::build_from_vector_definition(ita, vector);
     CHECK(ita.globals_.is_defined(vector["root"].to_string()) == true);
     auto vector_of_strings =
         ita.globals_.get_pointer_by_name(vector["root"].to_string());
@@ -523,7 +528,8 @@ RET _t2;
         hoisted.symbols_.table_.emplace(
             s, credence::language::literal::NULL_LITERAL);
     for (auto const& inst :
-        hoisted.statements().build_from_return_statement(obj["test"]))
+        credence::ir::statement::build_from_return_statement(
+            hoisted, obj["test"]))
         EMIT(os_test, inst);
     REQUIRE(os_test.str() == R"ita(_t2 = x * y;
 _t3 = _t2 * y;
@@ -1052,7 +1058,8 @@ TEST_CASE_FIXTURE(ITA_Fixture, "ir/ita.cc: build_from_auto_statement")
 
     credence::ir::Instructions instructions{};
 
-    ita_.statements().build_from_auto_statement(obj["test"], instructions);
+    credence::ir::statement::build_from_auto_statement(
+        ita_, obj["test"], instructions);
 
     CHECK(ita_.symbols_.table_.size() == 3);
     CHECK(ita_.symbols_.table_.contains("x") == true);
@@ -1246,7 +1253,7 @@ TEST_CASE_FIXTURE(ITA_Fixture, "ir/ita.cc: build_from_union_definition")
         R"b(union value_t { integer 0, text "", pair (0, 0) };)b");
     auto symbols = language::Symbol_Builder::build(ast);
     auto ita = ITA_hoisted(symbols);
-    ita.build_from_union_definition(ast["left"][0]);
+    credence::ir::build_from_union_definition(ita, ast["left"][0]);
 
     REQUIRE(ita.unions_.contains("value_t"));
     auto& tags = ita.unions_.at("value_t");
@@ -1267,7 +1274,8 @@ TEST_CASE_FIXTURE(ITA_Fixture, "ir/ita.cc: build_from_union_statement")
     auto statement = ast["left"][1]["right"]["left"][0];
     credence::ir::Instructions instructions{};
 
-    ita_.statements().build_from_union_statement(statement, instructions);
+    credence::ir::statement::build_from_union_statement(
+        ita_, statement, instructions);
 
     CHECK(ita_.symbols_.is_defined("v"));
     CHECK(ita_.symbols_.is_defined("w"));

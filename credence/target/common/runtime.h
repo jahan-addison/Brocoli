@@ -18,7 +18,7 @@
 #include <array>            // for array
 #include <credence/error.h> // for compile_error_impl, throw_compiletim...
 #include <credence/object/table.h> // for Object_Table
-#include <credence/util.h>         // for AST_Node, range_contains
+#include <credence/util.h>         // for AST_Node, range_contains, PURE
 #include <cstddef>                 // for size_t
 #include <cstdint>                 // for uint8_t
 #include <deque>                   // for deque
@@ -168,10 +168,10 @@ struct Library_Call_Inserter
 
     virtual void make_library_call(Instructions& instructions,
         std::string_view syscall_function,
-        library_arguments_t<Registers> const& arguments) = 0;
+        library_arguments_t<Registers> const& arguments) PURE;
 
     virtual bool is_address_device_pointer_to_buffer(
-        address_t<Registers>& address) = 0;
+        address_t<Registers>& address) PURE;
 
     /**
      * @brief Check a library function call's argument count

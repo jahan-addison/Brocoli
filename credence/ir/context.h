@@ -26,7 +26,7 @@
 /****************************************************************************
  * ITA Context
  *
- * State shared by the ITA and its statement builder: the hoisted symbols,
+ * State shared by the ITA and its statements: the hoisted symbols,
  * the symbols of the current function, the globals, the unions, the
  * temporary counter, and the branch state.
  *
@@ -47,7 +47,7 @@
 namespace credence::ir::detail {
 
 /**
- * @brief State shared by the ITA and its statement builder
+ * @brief State shared by the ITA and its statements
  */
 class ITA_Context
 {

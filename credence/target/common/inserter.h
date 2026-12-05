@@ -87,7 +87,7 @@ struct Relational_Operator_Inserter
     virtual Instructions from_relational_expression_operands(
         Operands const& operands,
         std::string const& binary_op,
-        Label const& jump_label) = 0;
+        Label const& jump_label) PURE;
 
   protected:
     memory::Memory_Access<Accessor> accessor_;
@@ -121,7 +121,7 @@ struct Bitwise_Operator_Inserter
     }
     virtual Instruction_Pair from_bitwise_expression_operands(
         Operands const& operands,
-        std::string const& binary_op) = 0;
+        std::string const& binary_op) PURE;
 
   protected:
     memory::Memory_Access<Accessor> accessor_;
@@ -162,19 +162,19 @@ struct Invocation_Inserter
 
     using arguments_t = syscall_ns::syscall_arguments_t<Register>;
 
-    virtual arguments_t get_operands_storage_from_argument_stack() = 0;
+    virtual arguments_t get_operands_storage_from_argument_stack() PURE;
     virtual void insert_from_standard_library_function(std::string_view routine,
-        Instructions& instructions) = 0;
+        Instructions& instructions) PURE;
     virtual void insert_from_user_defined_function(std::string_view routine,
-        Instructions& instructions) = 0;
+        Instructions& instructions) PURE;
     virtual void insert_from_syscall_function(std::string_view routine,
-        Instructions& instructions) = 0;
+        Instructions& instructions) PURE;
     virtual void insert_type_check_stdlib_print_arguments(
         common::memory::Locals const& argument_stack,
-        arguments_t& operands) = 0;
+        arguments_t& operands) PURE;
     virtual void insert_type_check_stdlib_printf_arguments(
         common::memory::Locals const& argument_stack,
-        arguments_t& operands) = 0;
+        arguments_t& operands) PURE;
 
   protected:
     memory::Memory_Access<Accessor> accessor_;
@@ -199,7 +199,7 @@ struct Arithemtic_Operator_Inserter
     }
     virtual Instruction_Pair from_arithmetic_expression_operands(
         Operands const& operands,
-        std::string const& binary_op) = 0;
+        std::string const& binary_op) PURE;
 
   protected:
     memory::Memory_Access<Accessor> accessor_;
@@ -232,7 +232,7 @@ struct Binary_Operator_Inserter
     {
     }
 
-    virtual void from_binary_operator_expression(RValue const& rvalue) = 0;
+    virtual void from_binary_operator_expression(RValue const& rvalue) PURE;
 
   protected:
     memory::Memory_Access<Accessor> accessor_;
@@ -265,10 +265,10 @@ struct Unary_Operator_Inserter
 
     virtual void insert_from_unary_operator_operands(std::string const& op,
         Storage_T<R> const& dest,
-        Storage_T<R> const& src = std::monostate{}) = 0;
+        Storage_T<R> const& src = std::monostate{}) PURE;
 
     virtual Storage_T<R> insert_from_unary_operator_rvalue(
-        RValue const& expr) = 0;
+        RValue const& expr) PURE;
 
   protected:
     memory::Memory_Access<Accessor> accessor_;
@@ -304,16 +304,16 @@ struct Expression_Inserter
         , stack_frame_(accessor_->get_frame_in_memory())
     {
     }
-    virtual void insert_from_string(RValue const& str) = 0;
-    virtual void insert_from_float(RValue const& str) = 0;
-    virtual void insert_from_double(RValue const& str) = 0;
+    virtual void insert_from_string(RValue const& str) PURE;
+    virtual void insert_from_float(RValue const& str) PURE;
+    virtual void insert_from_double(RValue const& str) PURE;
     virtual void insert_from_global_vector_assignment(LValue const& lhs,
-        LValue const& rhs) = 0;
+        LValue const& rhs) PURE;
     virtual void insert_lvalue_at_temporary_object_address(
-        LValue const& lvalue) = 0;
-    virtual void insert_from_temporary_rvalue(RValue const& rvalue) = 0;
+        LValue const& lvalue) PURE;
+    virtual void insert_from_temporary_rvalue(RValue const& rvalue) PURE;
     virtual void insert_from_return_rvalue(
-        object::Function::Return_RValue const& ret) = 0;
+        object::Function::Return_RValue const& ret) PURE;
 
   protected:
     memory::Memory_Access<Accessor> accessor_;
@@ -334,7 +334,7 @@ class Instruction_Inserter
     }
 
     virtual void from_ir_instructions(
-        ir::Instructions const& ir_instructions) = 0;
+        ir::Instructions const& ir_instructions) PURE;
 
   public:
     memory::Memory_Access<Accessor> accessor_;
@@ -368,36 +368,36 @@ class Operand_Inserter
 
   public:
     virtual Storage_T<R> get_operand_storage_from_rvalue(
-        RValue const& rvalue) = 0;
+        RValue const& rvalue) PURE;
 
   public:
     virtual void insert_from_immediate_rvalues(Immediate const& lhs,
         std::string const& op,
-        Immediate const& rhs) = 0;
+        Immediate const& rhs) PURE;
     virtual void insert_from_binary_operands(Operands& operands,
-        std::string const& op) = 0;
+        std::string const& op) PURE;
     virtual void insert_from_mnemonic_operand(LValue const& lhs,
-        RValue const& rhs) = 0;
+        RValue const& rhs) PURE;
 
   private:
     virtual Storage_T<R> get_operand_storage_from_parameter(
-        RValue const& rvalue) = 0;
+        RValue const& rvalue) PURE;
     virtual Storage_T<R> get_operand_storage_from_stack(
-        RValue const& rvalue) = 0;
-    virtual Storage_T<R> get_operand_storage_from_return() = 0;
+        RValue const& rvalue) PURE;
+    virtual Storage_T<R> get_operand_storage_from_return() PURE;
     virtual Storage_T<R> get_operand_storage_from_immediate(
-        RValue const& rvalue) = 0;
+        RValue const& rvalue) PURE;
 
   private:
     virtual void insert_from_string_address_operand(LValue const& lhs,
         Storage_T<R> const& storage,
-        RValue const& rhs) = 0;
+        RValue const& rhs) PURE;
     virtual void insert_from_float_address_operand(LValue const& lhs,
         Storage_T<R> const& storage,
-        RValue const& rhs) = 0;
+        RValue const& rhs) PURE;
     virtual void insert_from_double_address_operand(LValue const& lhs,
         Storage_T<R> const& storage,
-        RValue const& rhs) = 0;
+        RValue const& rhs) PURE;
 
   protected:
     memory::Memory_Access<Accessor> accessor_;

@@ -19,7 +19,7 @@
 #include <credence/object/table.h> // for Object, get_rvalue_at_lvalue_object_...
 #include <credence/symbol.h>       // for Symbol_Table
 #include <credence/types.h> // for from_lvalue_offset, get_rvalue_data_...
-#include <credence/util.h>  // for overload
+#include <credence/util.h>  // for overload, PURE
 #include <cstddef>          // for size_t
 #include <deque>            // for deque
 #include <memory>           // for shared_ptr, unique_ptr
@@ -370,7 +370,7 @@ class Vector_Accessor
     virtual ~Vector_Accessor() = default;
 
     virtual Entry_Size get_size_from_vector_offset(
-        Immediate const& immediate) = 0;
+        Immediate const& immediate) PURE;
 
   public:
     using Entry_Pair = std::pair<object::Vector::Address, Entry>;
@@ -457,8 +457,8 @@ struct Accumulator_Accessor
         return accumulator;
     }
 
-    virtual T get_operand_size_from_immediate(Immediate const& immediate) = 0;
-    virtual Register get_accumulator_register_from_size(T size) = 0;
+    virtual T get_operand_size_from_immediate(Immediate const& immediate) PURE;
+    virtual Register get_accumulator_register_from_size(T size) PURE;
 
   protected:
     Instruction_State<Register>& state_;

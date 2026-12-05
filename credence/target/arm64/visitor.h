@@ -111,6 +111,10 @@ class IR_Instruction_Visitor final : public ir::IR_Visitor
     void from_jmp_e_ita(ir::Quadruple const& inst) override;
     void from_goto_ita(ir::Quadruple const& inst) override;
 
+    // instructions with nothing to emit
+    void from_globl_ita(ir::Quadruple const&) override {}
+    void from_cmp_ita(ir::Quadruple const&) override {}
+
   private:
     // the held temporary before the instruction under visit
     memory::detail::Instruction_State::Held_Temporary held_{};

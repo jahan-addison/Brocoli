@@ -16,6 +16,7 @@
 #include <credence/error.h> // for credence_assert, credence_assert_equal
 #include <credence/ir/instruction.h> // for Quadruple, Instructions, make_temporary
 #include <credence/util.h>           // for range_contains, to_constexpr_string
+#include <cstddef>                   // for size_t
 #include <optional>                  // for optional
 #include <stack>                     // for stack
 #include <string>                    // for basic_string, string
@@ -101,9 +102,32 @@ class Branch
     constexpr inline Last_Branch get_root_branch() { return root_branch; }
 
   public:
-    std::stack<Last_Branch> stack{};
+    /**
+     * @brief Push the label a branch's body resumes at
+     */
+    inline void push_branch(Last_Branch const& label) { stack_.emplace(label); }
+
+    /**
+     * @brief Pop the label of the branch that ended
+     */
+    inline void pop_branch()
+    {
+        credence_assert(!stack_.empty());
+        stack_.pop();
+    }
+
+    /**
+     * @brief Get the label of the innermost branch
+     */
+    inline Last_Branch get_branch() const { return stack_.top(); }
+
+    /**
+     * @brief Get the number of branch labels on the stack
+     */
+    inline std::size_t get_branch_depth() const { return stack_.size(); }
 
   private:
+    std::stack<Last_Branch> stack_{};
     Last_Branch root_branch;
     Last_Branch block_level;
     bool is_branching = false;
@@ -136,7 +160,7 @@ inline void Branch::increment_branch_level()
     is_branching = true;
     level++;
     block_level = ir::make_temporary(temporary);
-    stack.emplace(block_level);
+    stack_.emplace(block_level);
 }
 
 /**
@@ -145,11 +169,11 @@ inline void Branch::increment_branch_level()
 inline void Branch::decrement_branch_level(bool not_branching)
 {
     credence_assert(level > 1);
-    credence_assert(!stack.empty());
+    credence_assert(!stack_.empty());
     level--;
     if (not_branching)
         is_branching = false;
-    stack.pop();
+    stack_.pop();
 }
 
 /**
@@ -167,14 +191,14 @@ constexpr inline void Branch::teardown()
 inline Branch::Last_Branch Branch::get_parent_branch(bool last)
 {
     credence_assert(root_branch.has_value());
-    if (last and stack.size() > 1) {
-        auto top = stack.top();
-        stack.pop();
-        auto previous = stack.top();
-        stack.emplace(top);
+    if (last and stack_.size() > 1) {
+        auto top = stack_.top();
+        stack_.pop();
+        auto previous = stack_.top();
+        stack_.emplace(top);
         return previous;
     } else
-        return stack.empty() ? root_branch : stack.top();
+        return stack_.empty() ? root_branch : stack_.top();
 }
 
 } // namespace credence::ir::detail

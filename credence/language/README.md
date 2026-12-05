@@ -32,7 +32,7 @@ flowchart LR
     style T fill:#2d2d2d,stroke:#888,color:#fff
 ```
 
-`Lowering` and the `Shunting_Yard` virtual stack machine only ever see rvalue expressions. The ITA's `Statement_Builder` in [`ir/statement.cc`](/credence/ir/statement.cc) walks the full `AST_Node` tree, statement by statement, and hands each expression to `Lowering` then `Shunting_Yard` to get a queue back. Before the IR, [semantic analysis](#semantic-analysis) walks the same tree.
+`Lowering` and the `Shunting_Yard` virtual stack machine only ever see rvalue expressions. The ITA's statement functions in [`ir/statement/`](/credence/ir/statement/statement.h) walk the full `AST_Node` tree, statement by statement, and hands each expression to `Lowering` then `Shunting_Yard` to get a queue back. Before the IR, [semantic analysis](#semantic-analysis) walks the same tree.
 
 
 In hindsight, the Lowering <-> Shunting_Yard pair is a replacement for Pratt Parsing.
