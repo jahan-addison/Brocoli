@@ -14,22 +14,18 @@
 #include <credence/ir/ita.h>
 
 #include <credence/error.h> // for assert_equal_impl, credence_...
-#include <credence/ir/temporary/temporary.h> // for ast_to_ita_instructions
-#include <credence/language/hir/hir.h> // for data_kind_to_string, get_kind_name
-#include <credence/language/literal.h> // for WORD_LITERAL, NULL_LITERAL
-#include <credence/language/lowering.h> // for Lowering
-#include <credence/symbol.h>            // for Symbol_Table
-#include <credence/types.h>             // for get_unary_operator, is_unary...
-#include <credence/util.h>              // for range_contains, AST_Node
-#include <easyjson.h>                   // for JSON
-#include <fmt/format.h>                 // for format
-#include <initializer_list>             // for initializer_list
-#include <matchit.h>                    // for pattern, PatternHelper, Patt...
-#include <memory>                       // for shared_ptr
-#include <string>                       // for basic_string, string
-#include <utility>                      // for get, pair, cmp_not_equal
-#include <variant>                      // for monostate, get, variant
-#include <vector>                       // for vector
+#include <credence/ir/statement/statement.h> // for build_from_block_statement
+#include <credence/language/literal.h>       // for WORD_LITERAL, NULL_LITERAL
+#include <credence/language/lowering.h>      // for Lowering
+#include <credence/symbol.h>                 // for Symbol_Table
+#include <credence/util.h>                   // for range_contains, AST_Node
+#include <easyjson.h>                        // for JSON
+#include <fmt/format.h>                      // for format
+#include <matchit.h> // for pattern, PatternHelper, Patt...
+#include <string>    // for basic_string, string
+#include <utility>   // for get, pair, cmp_not_equal
+#include <variant>   // for monostate, get, variant
+#include <vector>    // for vector
 
 namespace credence::ir {
 
@@ -75,7 +71,7 @@ Instructions build_from_definitions(ITA_Context& context, Node const& node)
                 auto name = declaration["left"].to_string();
                 // a global variable with no initial value is unset
                 if (declaration["right"].to_deque().empty())
-                    context.globals_.set_symbol_by_name(name,
+                    context.globals.set_symbol_by_name(name,
                         std::vector<language::literal::Literal>{
                             language::literal::NULL_LITERAL });
                 else
@@ -85,7 +81,7 @@ Instructions build_from_definitions(ITA_Context& context, Node const& node)
             if (declaration["root"].to_string() == "union") {
                 auto symbol = declaration["left"].to_string();
                 auto name = declaration["right"][0]["root"].to_string();
-                context.globals_.set_symbol_by_name(name,
+                context.globals.set_symbol_by_name(name,
                     language::literal::Literal{
                         symbol, std::make_pair("word", sizeof(void*)) });
             }
@@ -113,7 +109,7 @@ Instructions build_from_function_definition(ITA_Context& context,
     std::vector<std::string> parameter_lvalues{};
     auto block = node["right"];
 
-    context.symbols_.set_symbol_by_name(name, language::literal::WORD_LITERAL);
+    context.symbols.set_symbol_by_name(name, language::literal::WORD_LITERAL);
 
     if (parameters.JSON_type() == util::AST_Node::Class::Array and
         !parameters.to_deque().front().is_null()) {
@@ -123,7 +119,7 @@ Instructions build_from_function_definition(ITA_Context& context,
                     [&] {
                         parameter_lvalues.emplace_back(
                             ident["root"].to_string());
-                        context.symbols_.set_symbol_by_name(
+                        context.symbols.set_symbol_by_name(
                             ident["root"].to_string(),
                             language::literal::NULL_LITERAL);
                     },
@@ -132,7 +128,7 @@ Instructions build_from_function_definition(ITA_Context& context,
                         parameter_lvalues.emplace_back(
                             ident["root"].to_string());
                         auto size = ident["left"]["root"].to_int();
-                        context.symbols_.set_symbol_by_name(
+                        context.symbols.set_symbol_by_name(
                             ident["root"].to_string(),
                             {
                                 static_cast<unsigned char>('0'),
@@ -143,7 +139,7 @@ Instructions build_from_function_definition(ITA_Context& context,
                     [&] {
                         parameter_lvalues.emplace_back(fmt::format(
                             "*{}", ident["left"]["root"].to_string())),
-                            context.symbols_.set_symbol_by_name(
+                            context.symbols.set_symbol_by_name(
                                 ident["left"]["root"].to_string(),
                                 language::literal::WORD_LITERAL);
                     });
@@ -168,7 +164,7 @@ Instructions build_from_function_definition(ITA_Context& context,
     detail::erase_unreachable_goto_instructions(instructions);
 
     // clear symbols from function scope
-    context.symbols_.clear();
+    context.symbols.clear();
 
     return instructions;
 }
@@ -197,7 +193,7 @@ void build_from_union_definition(ITA_Context& context, Node const& node)
     auto tag_nodes = node["left"];
     Symbol_Table<> tags{};
 
-    context.globals_.set_symbol_by_name(name, language::literal::WORD_LITERAL);
+    context.globals.set_symbol_by_name(name, language::literal::WORD_LITERAL);
 
     for (auto const& tag : tag_nodes.array_range()) {
         credence_assert_equal(tag["node"].to_string(), "tag");
@@ -205,9 +201,9 @@ void build_from_union_definition(ITA_Context& context, Node const& node)
         language::literal::Array values{};
         for (auto const& tag_value : tag["left"].array_range()) {
             auto rvalue = language::Lowering::lower(tag_value,
-                context.internal_symbols_,
-                context.symbols_,
-                context.globals_);
+                context.internal_symbols,
+                context.symbols,
+                context.globals);
             auto typed_rvalue =
                 std::get<language::literal::Literal>(rvalue.value);
             values.emplace_back(typed_rvalue);
@@ -215,7 +211,7 @@ void build_from_union_definition(ITA_Context& context, Node const& node)
         tags.set_symbol_by_name(tag_name, values);
     }
 
-    context.unions_.insert(name, tags);
+    context.unions.insert(name, tags);
 }
 
 /**
@@ -240,17 +236,17 @@ void build_from_global_vector(ITA_Context& context,
                 size),
             name);
 
-    context.globals_.set_symbol_by_name(name, values_at);
+    context.globals.set_symbol_by_name(name, values_at);
     for (auto& child_node : right_child_node.array_range()) {
         auto rvalue = language::Lowering::lower(child_node,
-            context.internal_symbols_,
-            context.symbols_,
-            context.globals_);
+            context.internal_symbols,
+            context.symbols,
+            context.globals);
         auto typed_rvalue = std::get<language::literal::Literal>(rvalue.value);
         values_at.emplace_back(typed_rvalue);
     }
 
-    context.globals_.set_symbol_by_name(name, values_at);
+    context.globals.set_symbol_by_name(name, values_at);
 }
 
 } // namespace credence::ir

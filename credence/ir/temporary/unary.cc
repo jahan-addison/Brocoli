@@ -13,28 +13,14 @@
 
 #include <credence/ir/temporary/temporary.h>
 
-#include <credence/ir/ita.h>              // for make_temporary, Instruc...
-#include <credence/language/hir/hir.h>    // for Data_Kind, data_kind_to_string
-#include <credence/language/literal.h>    // for TYPE_LITERAL, NULL_LITERAL
-#include <credence/language/lowering.h>   // for Lowering
-#include <credence/language/operators.h>  // for Operator, operator_to_s...
-#include <credence/language/precedence.h> // for queue_from_expression_o...
-#include <credence/symbol.h>              // for Symbol_Table
-#include <credence/types.h>               // for is_temporary
-#include <credence/util.h>                // for AST_Node, overload
-#include <deque>                          // for deque
-#include <easyjson.h>                     // for JSON
-#include <fmt/base.h>                     // for copy
-#include <fmt/compile.h>                  // for format
-#include <map>                            // for map
-#include <matchit.h>                      // for PatternPair, Meet, Ds
-#include <memory>                         // for shared_ptr, unique_ptr
-#include <stddef.h>                       // for size_t
-#include <string>                         // for basic_string, char_traits
-#include <string_view>                    // for basic_string_view, stri...
-#include <tuple>                          // for get, tuple
-#include <utility>                        // for pair, make_pair, cmp_equal
-#include <variant>                        // for monostate, variant, visit
+#include <credence/language/hir/hir.h>   // for Data_Kind, data_kind_to_string
+#include <credence/language/operators.h> // for Operator, operator_to_s...
+#include <credence/types.h>              // for is_temporary
+#include <matchit.h>                     // for PatternPair, Meet, Ds
+#include <string>                        // for basic_string, char_traits
+#include <string_view>                   // for basic_string_view, stri...
+#include <tuple>                         // for get, tuple
+#include <utility>                       // for pair, make_pair, cmp_equal
 
 namespace credence::ir::temporary {
 
@@ -55,9 +41,8 @@ namespace m = matchit;
  *
  * The final temporary is "_t3", which we set to our x operand.
  *
- * If there is a stack of temporaries from a previous operand, we pop them
- * and use the newest temporary's identifier for the instruction name of
- * the top of the temporary stack.
+ * If a previous operand left temporaries on the stack, we pop them, and the
+ * newest temporary is the operand of the next instruction.
  *
  * I.e., the sub expression "~ 5" was pushed on to a temporary stack, with
  * identifier _t2. We popped it off and used it in our final temporary.

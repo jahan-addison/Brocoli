@@ -13,28 +13,16 @@
 
 #include <credence/ir/temporary/temporary.h>
 
-#include <credence/ir/ita.h>              // for make_temporary, Instruc...
-#include <credence/language/hir/hir.h>    // for Data_Kind, data_kind_to_string
-#include <credence/language/literal.h>    // for TYPE_LITERAL, NULL_LITERAL
-#include <credence/language/lowering.h>   // for Lowering
-#include <credence/language/operators.h>  // for Operator, operator_to_s...
-#include <credence/language/precedence.h> // for queue_from_expression_o...
-#include <credence/symbol.h>              // for Symbol_Table
-#include <credence/types.h>               // for is_temporary
-#include <credence/util.h>                // for AST_Node, overload
-#include <deque>                          // for deque
-#include <easyjson.h>                     // for JSON
-#include <fmt/base.h>                     // for copy
-#include <fmt/compile.h>                  // for format
-#include <map>                            // for map
-#include <matchit.h>                      // for PatternPair, Meet, Ds
-#include <memory>                         // for shared_ptr, unique_ptr
-#include <stddef.h>                       // for size_t
-#include <string>                         // for basic_string, char_traits
-#include <string_view>                    // for basic_string_view, stri...
-#include <tuple>                          // for get, tuple
-#include <utility>                        // for pair, make_pair, cmp_equal
-#include <variant>                        // for monostate, variant, visit
+#include <credence/language/hir/hir.h>   // for Data_Kind, data_kind_to_string
+#include <credence/language/literal.h>   // for TYPE_LITERAL, NULL_LITERAL
+#include <credence/language/operators.h> // for Operator, operator_to_s...
+#include <credence/util.h>               // for AST_Node, overload
+#include <matchit.h>                     // for PatternPair, Meet, Ds
+#include <string>                        // for basic_string, char_traits
+#include <string_view>                   // for basic_string_view, stri...
+#include <tuple>                         // for get, tuple
+#include <utility>                       // for pair, make_pair, cmp_equal
+#include <variant>                       // for monostate, variant, visit
 
 namespace credence::ir::temporary {
 
@@ -74,9 +62,8 @@ namespace m = matchit;
  *
  * clang-format on
  *
- * If there is a stack of temporaries from a sub-expression in an operand,
- * we pop them and use the last temporary's identifier for the instruction
- * name of the top of the temporary stack.
+ * If an operand is a sub-expression with temporaries on the stack, we pop
+ * them, and the last temporary is the operand of the next instruction.
  *
  * I.e., the sub-expressions `x > 1` and `x < 1` were popped off the
  * temporary stack, which were assigned _t1 and _t2, and used in _t3
@@ -92,8 +79,7 @@ void binary_operands_to_temporary_stack(Context& context, Operator op)
         return;
     }
     m::match(oss, tss)(
-        // there are at least two items on the temporary
-        // stack, pop them as use them as operands
+        // at least two temporaries, pop them as the operands
         m::pattern | m::ds(m::_, m::_ >= 2) =
             [&] {
                 auto rhs = context.stacks.top_temporary();
@@ -141,9 +127,7 @@ void binary_operands_to_temporary_stack(Context& context, Operator op)
 }
 
 /**
- * @brief
- * Pop exactly 1 operand and 1 temporary
- * from each stack into an instruction tuple
+ * @brief Pop one operand and one temporary into an instruction tuple
  */
 void binary_operands_balanced_temporary_stack(Context& context,
     language::type::Operator op)

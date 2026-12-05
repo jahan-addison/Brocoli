@@ -56,8 +56,7 @@ Kind classify_assignment(Context& context,
 }
 
 /**
- * @brief Deconstruct assignment instructions into each
- * type and populate function frame stack in the table
+ * @brief Insert the typed value of a MOV instruction into the current frame
  *
  * Each assignment is classified, then inserted by the handler of its kind
  */

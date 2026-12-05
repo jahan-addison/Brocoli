@@ -72,46 +72,47 @@ constexpr bool last_instruction_is_jump(Quadruple const& inst)
 }
 
 /**
- * @brief Branch state during ITA construction, the label stack and its level
+ * @brief Branch state during ITA construction, the label stack and the branch
+ * level
  *
  * Entering a branch raises the level and pushes its label, and leaving it
- * pops both its labels and lowers the level, so the stack and the level move
- * together. The root branch, `_L1`, is the end of the function, under every
- * other label
+ * pops its label and the label it resumes at, then lowers the level, so the
+ * stack and the level move together. The root branch, `_L1`, is the end of the
+ * function, under every other label
  */
 class Branch
 {
   public:
     Branch() = delete;
+    Branch(Branch const&) = delete;
+    Branch& operator=(Branch const&) = delete;
+    Branch(Branch&&) = delete;
+    Branch& operator=(Branch&&) = delete;
     ~Branch() = default;
     explicit Branch(int* temporary)
-        : temporary(temporary)
+        : temporary_(temporary)
     {
     }
 
   public:
     using Last_Branch = std::optional<Quadruple>;
-    using Branch_Comparator = std::pair<std::string, Instructions>;
     using Branch_Instructions = std::pair<Instructions, Instructions>;
 
   public:
     /**
      * @brief Construct the root branch label of a function, `_L1`
      */
-    constexpr inline void set_root_branch(int* temporary_index)
+    constexpr void set_root_branch()
     {
-        if (level == 1)
+        if (level_ == 1)
             // _L1 label is reserved for function scope resume
-            root_branch = make_quadruple(Instruction::LABEL,
-                std::string{ "_L" } +
-                    util::to_constexpr_string<int>(++(*temporary_index)),
-                "");
+            root_branch_ = ir::make_temporary(temporary_);
     }
 
     /**
-     * @brief Enter a branching statement, and get the label of its level
+     * @brief Enter a branching statement, and get the label pushed for it
      */
-    inline Last_Branch enter_branch()
+    Last_Branch enter_branch()
     {
         increment_branch_level();
         return stack_.top();
@@ -121,12 +122,13 @@ class Branch
      * @brief Push the label an `if` or `while` resumes at, popped when the
      * branch is left
      */
-    inline void resume_at(Quadruple const& label) { stack_.emplace(label); }
+    void resume_at(Quadruple const& label) { stack_.emplace(label); }
 
     /**
-     * @brief Leave a branching statement, its resume label and its level
+     * @brief Leave a branching statement, and pop its label and the label it
+     * resumes at
      */
-    inline void leave_branch()
+    void leave_branch()
     {
         credence_assert(!stack_.empty());
         stack_.pop();
@@ -136,12 +138,12 @@ class Branch
     /**
      * @brief Enter a switch, with the label it resumes at
      */
-    inline void enter_switch(Last_Branch const& tail) { stack_.emplace(tail); }
+    void enter_switch(Last_Branch const& tail) { stack_.emplace(tail); }
 
     /**
      * @brief Leave a switch
      */
-    inline void leave_switch()
+    void leave_switch()
     {
         credence_assert(!stack_.empty());
         stack_.pop();
@@ -150,12 +152,12 @@ class Branch
     /**
      * @brief Enter a case of a switch, with its label
      */
-    inline void enter_case(Quadruple const& label) { stack_.emplace(label); }
+    void enter_case(Quadruple const& label) { stack_.emplace(label); }
 
     /**
      * @brief Leave a case of a switch, and get its label
      */
-    inline Last_Branch leave_case()
+    Last_Branch leave_case()
     {
         credence_assert(!stack_.empty());
         auto label = stack_.top();
@@ -163,69 +165,60 @@ class Branch
         return label;
     }
 
-    constexpr void teardown();
-    Last_Branch get_parent_branch(bool last = false);
-    constexpr inline Last_Branch get_root_branch() { return root_branch; }
+    /**
+     * @brief Check the branch is back at the function's level
+     */
+    constexpr void teardown() { credence_assert_equal(level_, 1); }
+
+    /**
+     * @brief Get a parent branch or the root branch label from the stack
+     */
+    Last_Branch get_parent_branch(bool last = false)
+    {
+        credence_assert(root_branch_.has_value());
+        if (last and stack_.size() > 1) {
+            auto top = stack_.top();
+            stack_.pop();
+            auto previous = stack_.top();
+            stack_.emplace(top);
+            return previous;
+        } else
+            return stack_.empty() ? root_branch_ : stack_.top();
+    }
+
+    constexpr Last_Branch get_root_branch() { return root_branch_; }
 
     /**
      * @brief Get the number of branch labels on the stack
      */
-    inline std::size_t get_branch_depth() const { return stack_.size(); }
+    std::size_t get_branch_depth() const { return stack_.size(); }
 
   private:
-    void increment_branch_level();
-    void decrement_branch_level();
+    /**
+     * @brief Raise the branch level, and push a new label for the branch
+     */
+    void increment_branch_level()
+    {
+        level_++;
+        stack_.emplace(ir::make_temporary(temporary_));
+    }
+
+    /**
+     * @brief Lower the branch level, and pop the branch's label
+     */
+    void decrement_branch_level()
+    {
+        credence_assert(level_ > 1);
+        credence_assert(!stack_.empty());
+        level_--;
+        stack_.pop();
+    }
 
   private:
     std::stack<Last_Branch> stack_{};
-    Last_Branch root_branch;
-    int level = 1;
-    int* temporary;
+    Last_Branch root_branch_;
+    int level_{ 1 };
+    int* temporary_;
 };
-
-/**
- * @brief Increment branch level, create return label and add to branch
- * stack
- */
-inline void Branch::increment_branch_level()
-{
-    level++;
-    stack_.emplace(ir::make_temporary(temporary));
-}
-
-/**
- * @brief Decrement branch level and pop branch label off the stack
- */
-inline void Branch::decrement_branch_level()
-{
-    credence_assert(level > 1);
-    credence_assert(!stack_.empty());
-    level--;
-    stack_.pop();
-}
-
-/**
- * @brief Check the branch is back at the function's level
- */
-constexpr inline void Branch::teardown()
-{
-    credence_assert_equal(level, 1);
-}
-
-/**
- * @brief Get a parent branch or the root branch label from the stack
- */
-inline Branch::Last_Branch Branch::get_parent_branch(bool last)
-{
-    credence_assert(root_branch.has_value());
-    if (last and stack_.size() > 1) {
-        auto top = stack_.top();
-        stack_.pop();
-        auto previous = stack_.top();
-        stack_.emplace(top);
-        return previous;
-    } else
-        return stack_.empty() ? root_branch : stack_.top();
-}
 
 } // namespace credence::ir::detail

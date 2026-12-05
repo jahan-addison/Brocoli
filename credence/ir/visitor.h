@@ -21,15 +21,14 @@
 #include <credence/types.h>                 // for Label, Address
 #include <credence/util.h> // for AST_Node, CREDENCE_PROTECTED_UNLESS_TESTED
 #include <memory>          // for shared_ptr, make_shared
-#include <tuple>           // for get
 #include <utility>         // for move
 
 /****************************************************************************
  * IR Visitor
  *
  * Visits each ITA instruction in order, with a hook for each instruction that
- * every visitor implements, and a hook before and after each that a visitor
- * may override. The frame visitor records each function's frame in
+ * every visitor implements, and a hook before and after every instruction that
+ * a visitor may override. The frame visitor records each function's frame in
  * the object table, and inserts each assignment with its handler.
  *
  *  Example:
@@ -148,7 +147,7 @@ class Frame_Visitor : public IR_Visitor
     /**
      * @brief Visit each instruction of the program
      */
-    inline void visit() { visit(*instructions_); }
+    void visit() { visit(*instructions_); }
 
     /**
      * @brief Get the context of an assignment in the current frame
@@ -197,7 +196,7 @@ class Frame_Visitor : public IR_Visitor
     // the current function, empty between functions
     Label frame_symbol_{};
     // the arguments of the next call, pushed by PUSH
-    object::Stack stack{};
+    object::Stack stack_{};
     // clang-format on
 };
 

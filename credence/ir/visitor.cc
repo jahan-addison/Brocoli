@@ -152,7 +152,7 @@ void Frame_Visitor::from_push_ita(Quadruple const& instruction)
     RValue operand = std::get<1>(instruction);
     auto& frame = get_stack_frame();
     if (is_stack_frame()) {
-        stack.emplace_back(frame.temporary.at(operand));
+        stack_.emplace_back(frame.temporary.at(operand));
     }
 }
 
@@ -163,7 +163,7 @@ void Frame_Visitor::from_pop_ita(Quadruple const& instruction)
 {
     auto operand = std::stoul(std::get<1>(instruction));
     auto pop_size = operand / sizeof(void*);
-    credence_assert(pop_size <= stack.size());
+    credence_assert(pop_size <= stack_.size());
 }
 
 /**
@@ -179,7 +179,7 @@ void Frame_Visitor::from_return_ita(Quadruple const& instruction)
     if (assignment::is_single_typed_rvalue(return_rvalue))
         objects_->data().insert(
             type::get_typed_rvalue_from_string(return_rvalue));
-    objects_->set_stack_frame_return_value(return_rvalue, frame, stack);
+    objects_->set_stack_frame_return_value(return_rvalue, frame, stack_);
 }
 
 /**

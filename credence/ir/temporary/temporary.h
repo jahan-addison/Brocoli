@@ -35,9 +35,8 @@
  * Temporary LValue Constructor
  *
  * A set of algorithms that construct temporary lvalues "_tX" that aid in
- * breaking expressions into 3- or 4- tuples for linear instructions. Uses the
- * rvalue queue from precedence.h of expressions, which should be ordered
- * by operator precedence.
+ * breaking expressions into 3- or 4- tuples for linear instructions. Each
+ * expression is a queue from precedence.h, in operator precedence order.
  *
  *  Example:
  *
@@ -113,42 +112,41 @@ constexpr bool is_in_place_unary_operator(Operator op)
 }
 
 /**
- * @brief Operand stack and temporary stack, with the order values were pushed
- * to both
+ * @brief Operand and temporary stacks that track which kind was pushed last
  */
 class Operand_Stacks
 {
   public:
-    inline void push_operand(Operand const& operand)
+    void push_operand(Operand const& operand)
     {
         operands_.emplace(operand);
         kinds_.emplace_back(false);
     }
-    inline void push_temporary(std::string const& temporary)
+    void push_temporary(std::string const& temporary)
     {
         temporaries_.emplace(temporary);
         kinds_.emplace_back(true);
     }
-    inline void pop_operand()
+    void pop_operand()
     {
         operands_.pop();
         erase_last_kind(false);
     }
-    inline void pop_temporary()
+    void pop_temporary()
     {
         temporaries_.pop();
         erase_last_kind(true);
     }
 
-    inline Operand& top_operand() { return operands_.top(); }
-    inline std::string& top_temporary() { return temporaries_.top(); }
-    inline std::size_t operand_count() const { return operands_.size(); }
-    inline std::size_t temporary_count() const { return temporaries_.size(); }
+    Operand& top_operand() { return operands_.top(); }
+    std::string& top_temporary() { return temporaries_.top(); }
+    std::size_t operand_count() const { return operands_.size(); }
+    std::size_t temporary_count() const { return temporaries_.size(); }
 
     /**
      * @brief Check if the last value pushed is a temporary
      */
-    inline bool last_is_temporary() const
+    bool last_is_temporary() const
     {
         return not kinds_.empty() and kinds_.back();
     }
@@ -156,14 +154,14 @@ class Operand_Stacks
     /**
      * @brief Check if the last two values pushed are operands
      */
-    inline bool last_two_are_operands() const
+    bool last_two_are_operands() const
     {
         return kinds_.size() >= 2 and not kinds_.back() and
                not kinds_[kinds_.size() - 2];
     }
 
   private:
-    inline void erase_last_kind(bool temporary)
+    void erase_last_kind(bool temporary)
     {
         auto last = std::find(kinds_.rbegin(), kinds_.rend(), temporary);
         if (last != kinds_.rend())
@@ -172,7 +170,7 @@ class Operand_Stacks
 
     std::stack<Operand> operands_{};
     std::stack<std::string> temporaries_{};
-    // the order of values on both stacks, true for a temporary
+    // each push in order, true for a temporary and false for an operand
     std::vector<bool> kinds_{};
 };
 
@@ -221,9 +219,8 @@ struct Context
  *
  * clang-format on
  *
- * If there is a stack of temporaries from a sub-expression in an operand,
- * we pop them and use the last temporary's identifier for the instruction
- * name of the top of the temporary stack.
+ * If an operand is a sub-expression with temporaries on the stack, we pop
+ * them, and the last temporary is the operand of the next instruction.
  *
  * I.e., the sub-expressions `x > 1` and `x < 1` were popped off the
  * temporary stack, which were assigned _t1 and _t2, and used in _t3

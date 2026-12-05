@@ -50,7 +50,7 @@ namespace credence::ir {
 namespace detail {
 
 /**
- * @brief Create a statement AST from an rvalue statement or others
+ * @brief Create a block statement AST from a list of statements
  */
 inline util::AST_Node make_block_statement(
     std::deque<util::AST_Node> const& blocks)
@@ -64,7 +64,7 @@ inline util::AST_Node make_block_statement(
 }
 
 /**
- * @brief Create a statement AST from an rvalue statement or others
+ * @brief Create a block statement AST from a single statement
  */
 inline util::AST_Node make_block_statement(util::AST_Node const& block)
 {

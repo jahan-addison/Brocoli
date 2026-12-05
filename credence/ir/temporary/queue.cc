@@ -14,27 +14,21 @@
 #include <credence/ir/temporary/temporary.h>
 
 #include <algorithm>                      // for transform
-#include <credence/ir/ita.h>              // for make_temporary, Instruc...
 #include <credence/language/hir/hir.h>    // for Data_Kind, data_kind_to_string
 #include <credence/language/literal.h>    // for TYPE_LITERAL, NULL_LITERAL
 #include <credence/language/lowering.h>   // for Lowering
 #include <credence/language/operators.h>  // for Operator, operator_to_s...
 #include <credence/language/precedence.h> // for queue_from_expression_o...
 #include <credence/symbol.h>              // for Symbol_Table
-#include <credence/types.h>               // for is_temporary
 #include <credence/util.h>                // for AST_Node, overload
 #include <deque>                          // for deque
 #include <easyjson.h>                     // for JSON
-#include <fmt/base.h>                     // for copy
-#include <fmt/compile.h>                  // for format
 #include <iterator>                       // for back_inserter
 #include <map>                            // for map
 #include <matchit.h>                      // for PatternPair, Meet, Ds
 #include <memory>                         // for shared_ptr, unique_ptr
-#include <stddef.h>                       // for size_t
 #include <string>                         // for basic_string, char_traits
 #include <string_view>                    // for basic_string_view, stri...
-#include <tuple>                          // for get, tuple
 #include <utility>                        // for pair, make_pair, cmp_equal
 #include <variant>                        // for monostate, variant, visit
 

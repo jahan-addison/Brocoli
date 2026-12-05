@@ -265,11 +265,11 @@ TEST_CASE_FIXTURE(Frame_Fixture, "from_push_ita")
     table->get_stack_frame("main").temporary["_p1"] = "_p1";
     table->get_stack_frame("main").temporary["_p2"] = "_p2";
     frames.from_push_ita(push_instruction);
-    REQUIRE(frames.stack.size() == 1);
-    REQUIRE(frames.stack.back() == "_p1");
+    REQUIRE(frames.stack_.size() == 1);
+    REQUIRE(frames.stack_.back() == "_p1");
     frames.from_push_ita(push_instruction2);
-    REQUIRE(frames.stack.size() == 2);
-    REQUIRE(frames.stack.back() == "_p2");
+    REQUIRE(frames.stack_.size() == 2);
+    REQUIRE(frames.stack_.back() == "_p2");
 }
 
 TEST_CASE_FIXTURE(Frame_Fixture, "from_rvalue_unary_expression")

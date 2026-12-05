@@ -44,7 +44,7 @@ void build_from_auto_statement(Context& context,
                 [&] {
                     auto name = ident["root"].to_string();
 #ifndef CREDENCE_TEST
-                    if (context.symbols_.is_defined(name))
+                    if (context.symbols.is_defined(name))
                         context.ita_error(
                             "identifier is already defined in auto "
                             "declaration",
@@ -53,7 +53,7 @@ void build_from_auto_statement(Context& context,
 #endif
                     instructions.emplace_back(
                         make_quadruple(Instruction::LOCL, name));
-                    context.symbols_.set_symbol_by_name(
+                    context.symbols.set_symbol_by_name(
                         name, language::literal::NULL_LITERAL);
                 },
             m::pattern | "vector_lvalue" =
@@ -61,7 +61,7 @@ void build_from_auto_statement(Context& context,
                     auto size = ident["left"]["root"].to_int();
                     auto name = ident["root"].to_string();
 #ifndef CREDENCE_TEST
-                    if (context.symbols_.is_defined(name))
+                    if (context.symbols.is_defined(name))
                         context.ita_error(
                             "identifier is already defined in auto "
                             "declaration",
@@ -70,7 +70,7 @@ void build_from_auto_statement(Context& context,
 #endif
                     instructions.emplace_back(
                         make_quadruple(Instruction::LOCL, name));
-                    context.symbols_.set_symbol_by_name(name,
+                    context.symbols.set_symbol_by_name(name,
                         {
                             static_cast<unsigned char>('0'),
                             { "byte", size }
@@ -80,7 +80,7 @@ void build_from_auto_statement(Context& context,
                 [&] {
                     auto name = ident["left"]["root"].to_string();
 #ifndef CREDENCE_TEST
-                    if (context.symbols_.is_defined(name))
+                    if (context.symbols.is_defined(name))
                         context.ita_error(
                             "identifier is already defined in auto "
                             "declaration",
@@ -89,7 +89,7 @@ void build_from_auto_statement(Context& context,
 #endif
                     instructions.emplace_back(make_quadruple(
                         Instruction::LOCL, fmt::format("*{}", name)));
-                    context.symbols_.set_symbol_by_name(
+                    context.symbols.set_symbol_by_name(
                         name, language::literal::WORD_LITERAL);
                 });
     }
@@ -108,19 +108,19 @@ void build_from_extrn_statement(Context& context,
     auto left_child_node = node["left"];
     for (auto& ident : left_child_node.array_range()) {
         auto name = ident["root"].to_string();
-        if (context.globals_.is_defined(name)) {
+        if (context.globals.is_defined(name)) {
             // is this a union extrn?
-            if (!context.globals_.is_pointer(name)) {
-                auto global_symbol = context.globals_.get_symbol_by_name(name);
+            if (!context.globals.is_pointer(name)) {
+                auto global_symbol = context.globals.get_symbol_by_name(name);
                 auto union_symbol = std::get<std::string>(global_symbol.first);
-                context.symbols_.set_symbol_by_name(name, global_symbol);
-                if (context.unions_.contains(union_symbol)) {
+                context.symbols.set_symbol_by_name(name, global_symbol);
+                if (context.unions.contains(union_symbol)) {
                     instructions.emplace_back(
                         make_quadruple(Instruction::GLOBL, name, union_symbol));
                 }
             } else {
-                auto global_symbol = context.globals_.get_pointer_by_name(name);
-                context.symbols_.set_symbol_by_name(name, global_symbol);
+                auto global_symbol = context.globals.get_pointer_by_name(name);
+                context.symbols.set_symbol_by_name(name, global_symbol);
                 instructions.emplace_back(
                     make_quadruple(Instruction::GLOBL, name));
             }
@@ -142,7 +142,7 @@ void build_from_union_statement(Context& context,
     auto symbol = node["left"].to_string();
     for (auto const& lvalue : node["right"].array_range()) {
         auto name = lvalue["root"].to_string();
-        context.symbols_.set_symbol_by_name(
+        context.symbols.set_symbol_by_name(
             name, language::literal::NULL_LITERAL);
         instructions.emplace_back(
             make_quadruple(Instruction::LOCL, name, symbol));

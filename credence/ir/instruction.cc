@@ -16,9 +16,7 @@
 #include <algorithm>        // for unique
 #include <credence/types.h> // for get_unary_operator, is_unary_expression
 #include <credence/util.h>  // for range_contains
-#include <initializer_list> // for initializer_list
 #include <matchit.h>        // for pattern, PatternHelper, match
-#include <ostream>          // for ostream
 #include <string>           // for basic_string, string
 #include <utility>          // for pair
 

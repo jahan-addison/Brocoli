@@ -16,7 +16,6 @@
 #include <credence/util.h> // for to_constexpr_string, range_contains
 #include <cstdint>         // for uint8_t
 #include <deque>           // for deque
-#include <iomanip>         // for setw
 #include <sstream>         // for basic_ostream, ostringstream
 #include <string>          // for basic_string, string
 #include <tuple>           // for tuple, get, make_tuple
@@ -88,11 +87,9 @@ inline void insert(Instructions& to, Instructions const& from)
 }
 
 /**
- * @brief Create a temporary (e.g. _t5) lvalue from the current temporary
- * size Set as a Instruction::MOV instruction with the right-hand-side
+ * @brief Create a temporary, `_t5 = x + y`, from the temporary counter
  */
-constexpr inline Quadruple make_temporary(int* temporary_size,
-    std::string const& temp)
+constexpr Quadruple make_temporary(int* temporary_size, std::string const& temp)
 {
     return make_quadruple(Instruction::MOV,
         std::string{ "_t" } +
@@ -101,10 +98,9 @@ constexpr inline Quadruple make_temporary(int* temporary_size,
 }
 
 /**
- * @brief Create a temporary (e.g. _t5) lvalue from the current temporary
- * size Set as a standalone Instruction::LABEL instruction
+ * @brief Create a label, `_L5`, from the temporary counter
  */
-constexpr inline Quadruple make_temporary(int* temporary_size)
+constexpr Quadruple make_temporary(int* temporary_size)
 {
     return make_quadruple(Instruction::LABEL,
         std::string{ "_L" } +
@@ -179,19 +175,6 @@ inline std::string instruction_to_string(
 {
     std::ostringstream os;
     os << op;
-    return os.str();
-}
-
-/**
- * @brief Use std::ostringstream to implement quadruple-tuple to string
- */
-inline std::string quadruple_to_string(
-    Quadruple const& ita) // not constexpr until C++23
-{
-    std::ostringstream os;
-    os << std::setw(2) << std::get<1>(ita) << std::get<0>(ita)
-       << std::get<2>(ita) << std::get<3>(ita);
-
     return os.str();
 }
 

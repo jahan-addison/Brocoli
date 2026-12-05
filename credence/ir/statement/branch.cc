@@ -35,8 +35,8 @@ namespace m = matchit;
  * @brief Insert the jump statement at the top of the predicate instruction
  * set, and push the GOTO to resume at the end of the branch instructions
  *
- * Note that generally the build_from_block_statement add
- * the GOTO, we add it here during stacks of branches
+ * Note: a branch nested in another branch ends with a GOTO to the label its
+ * parent resumes at, or to the end of its switch
  */
 void insert_branch_jump_and_resume_instructions(Context& context,
     Node const& block,
@@ -88,10 +88,10 @@ std::string build_from_branch_comparator_rvalue(Context& context,
 {
     std::string temp_lvalue{};
     auto lowered = language::Lowering::lower(
-        block, context.internal_symbols_, context.symbols_);
-    auto comparator_instructions = ast_to_ita_instructions(context.symbols_,
+        block, context.internal_symbols, context.symbols);
+    auto comparator_instructions = ast_to_ita_instructions(context.symbols,
         block,
-        context.internal_symbols_,
+        context.internal_symbols,
         &context.temporary,
         &context.identifier)
                                        .first;
@@ -168,7 +168,7 @@ Branch_Instructions build_from_case_statement(Context& context,
     auto case_statement = detail::make_block_statement(statements);
 
     auto condition = language::Lowering::lower(
-        node["left"], context.internal_symbols_, context.symbols_);
+        node["left"], context.internal_symbols, context.symbols);
 
     predicate_instructions.emplace_back(make_quadruple(Instruction::JMP_E,
         switch_label,

@@ -39,8 +39,8 @@
  *
  *  Becomes:
  *
- *    symbols_    // x, and unit from the globals
- *    globals_    // unit
+ *    symbols    // x, and unit from the globals
+ *    globals    // unit
  *
  ****************************************************************************/
 
@@ -55,12 +55,12 @@ class ITA_Context
     using Node = util::AST_Node;
 
   public:
-    explicit ITA_Context()
-        : internal_symbols_(empty_symbols())
+    ITA_Context()
+        : internal_symbols(empty_symbols())
     {
     }
-    explicit ITA_Context(Node const& internal_symbols)
-        : internal_symbols_(internal_symbols)
+    explicit ITA_Context(Node const& node)
+        : internal_symbols(node)
     {
     }
 
@@ -85,7 +85,7 @@ class ITA_Context
     constexpr void make_root_branch()
     {
         temporary = 0;
-        branch.set_root_branch(&temporary);
+        branch.set_root_branch();
     }
 
     /**
@@ -105,18 +105,18 @@ class ITA_Context
         std::source_location const& location =
             std::source_location::current()) const
     {
-        credence_compile_error(location, message, symbol, internal_symbols_);
+        credence_compile_error(location, message, symbol, internal_symbols);
     }
 
   public:
-    Node const& internal_symbols_;
-    Symbol_Table<> symbols_{};
-    Symbol_Table<> globals_{};
+    Node const& internal_symbols;
+    Symbol_Table<> symbols{};
+    Symbol_Table<> globals{};
     int temporary{ 0 };
     int identifier{ 0 };
     Branch branch{ &temporary };
 
-    Ordered_Map<std::string, Symbol_Table<>> unions_{};
+    Ordered_Map<std::string, Symbol_Table<>> unions{};
 };
 
 } // namespace credence::ir::detail

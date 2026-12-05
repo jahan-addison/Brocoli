@@ -50,7 +50,7 @@ Instructions build_from_goto_statement(Context const& context, Node const& node)
     credence_assert_equal(node["root"].to_string(), "goto");
     credence_assert(node.has_key("left"));
     Instructions instructions{};
-    language::Lowering lowering{ context.internal_symbols_, context.symbols_ };
+    language::Lowering lowering{ context.internal_symbols, context.symbols };
     auto statement = node["left"];
     auto label = statement.to_deque().front().to_string();
     if (!lowering.is_defined(label))
@@ -72,9 +72,9 @@ Instructions build_from_return_statement(Context& context, Node const& node)
     credence_assert(node.has_key("left"));
     Instructions instructions{};
     auto return_statement = node["left"];
-    auto return_instructions = ast_to_ita_instructions(context.symbols_,
+    auto return_instructions = ast_to_ita_instructions(context.symbols,
         return_statement,
-        context.internal_symbols_,
+        context.internal_symbols,
         &context.temporary,
         &context.identifier);
     ir::insert(instructions, return_instructions.first);

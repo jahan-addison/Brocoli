@@ -28,9 +28,9 @@ Instructions build_from_rvalue_statement(Context& context, Node const& node)
     credence_assert_equal(node["root"].to_string(), "rvalue");
     credence_assert(node.has_key("left"));
     auto statement = node["left"];
-    return ast_to_ita_instructions(context.symbols_,
+    return ast_to_ita_instructions(context.symbols,
         statement,
-        context.internal_symbols_,
+        context.internal_symbols,
         &context.temporary,
         &context.identifier,
         true)

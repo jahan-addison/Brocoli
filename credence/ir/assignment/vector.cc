@@ -127,7 +127,7 @@ void insert_vector(Context& context, LValue const& lvalue, RValue const& rvalue)
 }
 
 /**
- * @brief Either lhs or rhs are trivial vector assignments
+ * @brief Check if the left-hand-side or right-hand-side is a trivial vector
  */
 bool is_trivial_vector_assignment(Context& context,
     LValue const& lhs,

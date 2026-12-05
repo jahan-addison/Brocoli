@@ -13,14 +13,13 @@
 
 #pragma once
 
-#include <credence/ir/context.h>             // for ITA_Context
-#include <credence/ir/instruction.h>         // for Instructions
-#include <credence/ir/statement/statement.h> // for build_from_block_statement
-#include <credence/util.h>                   // for AST_Node
-#include <cstddef>                           // for size_t
-#include <string>                            // for basic_string, string
-#include <string_view>                       // for string_view
-#include <vector>                            // for vector
+#include <credence/ir/context.h>     // for ITA_Context
+#include <credence/ir/instruction.h> // for Instructions
+#include <credence/util.h>           // for AST_Node
+#include <cstddef>                   // for size_t
+#include <string>                    // for basic_string, string
+#include <string_view>               // for string_view
+#include <vector>                    // for vector
 
 /****************************************************************************
  * Instruction Tuple Abstraction
