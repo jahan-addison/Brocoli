@@ -32,10 +32,8 @@ void build_statement_setup_branches(Context& context,
     std::string_view type,
     Instructions& instructions)
 {
-    if (context.branch.is_branching_statement(type)) {
-        context.branch.increment_branch_level();
-        instructions.emplace_back(context.branch.get_branch().value());
-    }
+    if (detail::is_branching_statement(type))
+        instructions.emplace_back(context.branch.enter_branch().value());
 }
 
 /**
@@ -45,16 +43,15 @@ void build_statement_teardown_branches(Context& context,
     std::string_view type,
     Instructions& instructions)
 {
-    if (context.branch.is_branching_statement(type)) {
+    if (detail::is_branching_statement(type)) {
         bool lookbehind = type == "while";
         if (instructions.empty() or
-            not context.branch.last_instruction_is_jump(instructions.back()))
+            not detail::last_instruction_is_jump(instructions.back()))
             instructions.emplace_back(make_quadruple(Instruction::GOTO,
                 std::get<1>(
                     context.branch.get_parent_branch(lookbehind).value()),
                 ""));
-        context.branch.pop_branch();
-        context.branch.decrement_branch_level(true);
+        context.branch.leave_branch();
     }
 }
 

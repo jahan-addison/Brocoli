@@ -194,8 +194,7 @@ Branch_Instructions build_from_case_statement(Context& context,
 
     if (break_statement)
         if (branch_instructions.empty() or
-            !context.branch.last_instruction_is_jump(
-                branch_instructions.back()))
+            !detail::last_instruction_is_jump(branch_instructions.back()))
             branch_instructions.emplace_back(make_quadruple(Instruction::GOTO,
                 std::get<1>(context.branch.get_parent_branch().value()),
                 ""));
@@ -220,23 +219,22 @@ Branch_Instructions build_from_switch_statement(Context& context,
     auto cases = std::stack<detail::Branch::Last_Branch>{};
     auto switch_label = build_from_branch_comparator_rvalue(
         context, predicate, predicate_instructions);
-    context.branch.push_branch(tail);
+    context.branch.enter_switch(tail);
     for (auto const& statement : blocks.array_range()) {
         auto start = context.make_temporary();
-        context.branch.push_branch(start);
+        context.branch.enter_case(start);
         auto [jump_instructions, case_statements] =
             build_from_case_statement(context, statement, switch_label, tail);
-        cases.emplace(context.branch.get_branch());
+        cases.emplace(context.branch.leave_case());
         ir::insert(predicate_instructions, jump_instructions);
         ir::insert(branch_instructions, case_statements);
-        context.branch.pop_branch();
     }
     while (!cases.empty()) {
         auto label = cases.top();
         predicate_instructions.emplace_back(label.value());
         cases.pop();
     }
-    context.branch.pop_branch();
+    context.branch.leave_switch();
     return { predicate_instructions, branch_instructions };
 }
 
@@ -258,7 +256,7 @@ Branch_Instructions build_from_while_statement(Context& context,
     auto jump = context.make_temporary();
     auto start = context.make_temporary();
 
-    context.branch.push_branch(start);
+    context.branch.resume_at(start);
 
     predicate_instructions.emplace_back(start);
 
@@ -298,7 +296,7 @@ Branch_Instructions build_from_if_statement(Context& context, Node const& node)
         context, predicate, predicate_instructions, branch_instructions, jump);
 
     branch_instructions.emplace_back(jump);
-    context.branch.push_branch(start);
+    context.branch.resume_at(start);
 
     insert_branch_block_instructions(
         context, blocks.at(0), branch_instructions);
@@ -310,8 +308,7 @@ Branch_Instructions build_from_if_statement(Context& context, Node const& node)
     // else statement
     if (!blocks.at(1).is_null()) {
         auto else_label = context.make_temporary();
-        if (!context.branch.last_instruction_is_jump(
-                branch_instructions.back()))
+        if (!detail::last_instruction_is_jump(branch_instructions.back()))
             branch_instructions.emplace_back(make_quadruple(Instruction::GOTO,
                 std::get<1>(context.branch.get_parent_branch().value()),
                 ""));
