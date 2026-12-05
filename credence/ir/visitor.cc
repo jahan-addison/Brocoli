@@ -122,7 +122,7 @@ void Frame_Visitor::from_label_ita(Quadruple const& instruction)
 }
 
 /**
- * @brief Construct table entry from locl (auto) instruction
+ * @brief Insert table entry from locl (auto) instruction
  */
 void Frame_Visitor::from_locl_ita(Quadruple const& instruction)
 {
@@ -135,7 +135,7 @@ void Frame_Visitor::from_locl_ita(Quadruple const& instruction)
 }
 
 /**
- * @brief Construct table entry from globl (extrn) instruction
+ * @brief Insert table entry from globl (extrn) instruction
  */
 void Frame_Visitor::from_globl_ita(Quadruple const& instruction)
 {

@@ -56,7 +56,7 @@ void build_statement_teardown_branches(Context& context,
 }
 
 /**
- * @brief Construct a set of ita instructions from a block statement
+ * @brief Build the instructions of a block statement
  */
 Instructions build_from_block_statement(Context& context,
     Node const& node,
@@ -141,7 +141,7 @@ Instructions build_from_block_statement(Context& context,
 
     if (root_function_scope) {
         context.branch.teardown();
-        // the last return of the function body falls through to its end
+        // the last return of the function body falls through
         if (instructions.size() > 1 and
             std::get<Instruction>(instructions.back()) == Instruction::GOTO and
             std::get<Instruction>(instructions[instructions.size() - 2]) ==

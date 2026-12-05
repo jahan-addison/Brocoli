@@ -29,10 +29,25 @@ namespace credence::ir::temporary {
 namespace m = matchit;
 
 /**
- * @brief Construct temporary lvalues from function call
+ * @brief Insert the instructions of a function call, and its return value
+ * as a temporary
+ *
+ *  Example:
+ *
+ *    y = add(x, 2);
+ *
+ *  Becomes:
+ *
+ *    _p2_1 = x;
+ *    _p3_2 = (2:int:4);
+ *    PUSH _p3_2;
+ *    PUSH _p2_1;
+ *    CALL add;
+ *    POP 16;
+ *    _t4 = RET;
+ *    y = _t4;
  */
-void from_call_operands_to_temporary_instructions(Context& context,
-    util::AST_Node const& details)
+void insert_call_operands(Context& context, util::AST_Node const& details)
 {
     auto op = language::type::Operator::U_CALL;
     std::string symbol{};
@@ -91,7 +106,10 @@ void from_call_operands_to_temporary_instructions(Context& context,
     context.parameters_size = 0;
 }
 
-void from_push_operands_to_temporary_instructions(Context& context)
+/**
+ * @brief Insert a PUSH of the next call argument
+ */
+void insert_push_operands(Context& context)
 {
     if (context.stacks.temporary_count() >= 1) {
         auto rhs = context.stacks.top_temporary();

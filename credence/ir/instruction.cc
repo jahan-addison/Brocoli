@@ -105,9 +105,8 @@ void detail::emit_to(std::ostream& os, Quadruple const& ita, bool indent)
 }
 
 /**
- * @brief Erase each GOTO instruction that directly follows another GOTO
- *
- * No label separates the two jumps, so nothing can reach the second
+ * @brief Erase each GOTO instruction that directly follows another GOTO since
+ * it would be unreachable
  */
 void detail::erase_unreachable_goto_instructions(Instructions& instructions)
 {

@@ -27,25 +27,22 @@ namespace credence::ir::temporary {
 namespace m = matchit;
 
 /**
- * @brief
- * Unary operators and temporary stack to instructions
+ * @brief Insert the temporary of a unary operator from the operand and
+ * temporary stacks
  *
- * clang-format off
+ * The operand is the top operand, or the newest temporary when a
+ * sub-expression left one on the temporary stack.
  *
- *  _t1 = glt(6) || glt(2)
- *  _t2 = ~ 5
- *  _t3 = _t1 || _t2
- *    x = _t3
+ *  Example:
  *
- * clang-format on
+ *    y = ~5 || -x;
  *
- * The final temporary is "_t3", which we set to our x operand.
+ *  Becomes:
  *
- * If a previous operand left temporaries on the stack, we pop them, and the
- * newest temporary is the operand of the next instruction.
- *
- * I.e., the sub expression "~ 5" was pushed on to a temporary stack, with
- * identifier _t2. We popped it off and used it in our final temporary.
+ *    _t8 = ~ (5:int:4);
+ *    _t9 = - x;
+ *    _t10 = _t8 || _t9;
+ *    y = _t10;
  */
 void unary_operand_to_temporary_stack(Context& context,
     language::type::Operator op)

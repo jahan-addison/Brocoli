@@ -13,7 +13,7 @@ The intermediate representation (IR) is formalized as a linear four-tuple, named
 * [`ita.h`](/credence/ir/ita.h) - the definitions of a program and each function, and `make_ita_instructions`
 * [`temporary/`](/credence/ir/temporary/temporary.h) - the expressions, from queue to quadruples
 * [`visitor.h`](/credence/ir/visitor.h) - the `IR_Visitor`, a `PURE` hook for each instruction that every visitor implements, and the `Frame_Visitor`, each function's frame in the object table
-* [`assignment/`](/credence/ir/assignment/assignment.h) - the typed value of each assignment, classified by its operands, with a handler for each kind
+* [`assignment/`](/credence/ir/assignment/assignment.h) - the typed value of each assignment, determined by its operands, with a handler for each kind
 * [`generator.h`](/credence/ir/generator.h) - `make_ir`, a program's object table and instructions
 
 ## Instructions
@@ -100,7 +100,7 @@ A `GOTO` directly after another `GOTO` is unreachable, and the ITA drops it when
 
 ## Frame Visitor
 
-The `Frame_Visitor` visits the IR and records each function's frame in the [object table](/credence/object/README.md) built by [semantic analysis](/credence/language/README.md#semantic-analysis) - its labels, locals, call arguments, return value, and where it begins and ends. Each assignment is classified, and the handler of its kind inserts its typed value, to a local, a temporary, a pointer, or a vector element. Type checking and out-of-range boundary checks are done before the IR is constructed, so neither raises compile errors in the IR. Each string, float, and double literal is recorded for the data section, including the operands of a binary expression and the value of a `RET`. The result provides a base for generating type- and size-safe platform-specific machine code.
+The `Frame_Visitor` visits the IR and records each function's frame in the [object table](/credence/object/README.md) built by [semantic analysis](/credence/language/README.md#semantic-analysis) - its labels, locals, call arguments, return value, and where it begins and ends. Each assignment is determined by its operands, and the handler of its kind inserts its typed value, to a local, a temporary, a pointer, or a vector element. Type checking and out-of-range boundary checks are done before the IR is constructed, so neither raises compile errors in the IR. Each string, float, and double literal is recorded for the data section, including the operands of a binary expression and the value of a `RET`. The result provides a base for generating type- and size-safe platform-specific machine code.
 
 
 ## Example:

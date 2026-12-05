@@ -87,7 +87,7 @@ inline void insert(Instructions& to, Instructions const& from)
 }
 
 /**
- * @brief Create a temporary, `_t5 = x + y`, from the temporary counter
+ * @brief Create a temporary, such as `_t5 = x + y`, from the temporary counter
  */
 constexpr Quadruple make_temporary(int* temporary_size, std::string const& temp)
 {
@@ -98,7 +98,7 @@ constexpr Quadruple make_temporary(int* temporary_size, std::string const& temp)
 }
 
 /**
- * @brief Create a label, `_L5`, from the temporary counter
+ * @brief Create a label, such as `_L5`, from the temporary counter
  */
 constexpr Quadruple make_temporary(int* temporary_size)
 {

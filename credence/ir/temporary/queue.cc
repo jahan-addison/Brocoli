@@ -37,8 +37,18 @@ namespace credence::ir {
 namespace m = matchit;
 
 /**
- * @brief
- * Construct a set of ita instructions from an expression queue.
+ * @brief Get the instructions of an expression queue
+ *
+ *  Example:
+ *
+ *    x (5:int:4) (5:int:4) * (6:int:4) (6:int:4) * + =
+ *
+ *  Becomes:
+ *
+ *    _t2 = (5:int:4) * (5:int:4);
+ *    _t3 = (6:int:4) * (6:int:4);
+ *    _t4 = _t2 + _t3;
+ *    x = _t4;
  */
 Instructions queue_to_ita_instructions(
     language::precedence::detail::Shunting_Yard::Container& queue,
@@ -107,14 +117,10 @@ Instructions queue_to_ita_instructions(
                             break;
                         // assignment and address operators
                         case Operator::U_CALL:
-                            temporary::
-                                from_call_operands_to_temporary_instructions(
-                                    context, details);
+                            temporary::insert_call_operands(context, details);
                             break;
                         case Operator::U_PUSH:
-                            temporary::
-                                from_push_operands_to_temporary_instructions(
-                                    context);
+                            temporary::insert_push_operands(context);
                             break;
                         case Operator::B_ASSIGN:
                             temporary::assignment_operands_to_temporary_stack(
@@ -148,7 +154,7 @@ Instructions queue_to_ita_instructions(
  * @brief Lower an expression statement into the HIR
  *
  * An expression statement discards its value, so a post-increment or
- * decrement statement is a pre-increment or decrement
+ * post-decrement statement is a pre-increment or pre-decrement
  *
  *  Example:
  *
@@ -182,7 +188,7 @@ temporary::Operand make_statement_expression(
 }
 
 /**
- * @brief Expression node to set of ita instructions
+ * @brief Get the instructions of an expression node
  */
 Expression_Instructions ast_to_ita_instructions(Symbol_Table<> const& symbols,
     util::AST_Node const& node,

@@ -57,6 +57,7 @@ using ITA_Context = detail::ITA_Context;
 
 /**
  * @brief Build the function label from a parameter pack
+ *
  *  Example:
  *     __main(argc,argv):
  */

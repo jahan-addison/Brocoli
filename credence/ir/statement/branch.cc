@@ -60,7 +60,7 @@ void insert_branch_jump_and_resume_instructions(Context& context,
 }
 
 /**
- * @brief Construct block statement ita instructions for a branch
+ * @brief Insert the block instructions of a branch
  */
 void insert_branch_block_instructions(Context& context,
     Node const& block,
@@ -81,6 +81,12 @@ void insert_branch_block_instructions(Context& context,
 /**
  * @brief Turn an rvalue into a "truthy" comparator for statement
  * predicates
+ *
+ *  Examples:
+ *
+ *    if (x > 1)        // _t7 = x > (1:int:4);
+ *    if (x)            // _t16 = CMP x;
+ *    if (add(x, 1))    // _t23 = CMP RET;
  */
 std::string build_from_branch_comparator_rvalue(Context& context,
     Node const& block,
@@ -150,7 +156,21 @@ std::string build_from_branch_comparator_rvalue(Context& context,
 }
 
 /**
- * @brief Construct ita instructions from a case statement in a switch
+ * @brief Build the instructions of a case statement in a switch
+ *
+ *  Example:
+ *
+ *    case 1:
+ *      y = 3;
+ *      break;
+ *
+ *  Becomes:
+ *
+ *    JMP_E _t24 (1:int:4) _L26;
+ *    ...
+ *  _L26:
+ *    y = (3:int:4);
+ *    GOTO _L25;
  */
 Branch_Instructions build_from_case_statement(Context& context,
     Node const& node,
@@ -203,7 +223,33 @@ Branch_Instructions build_from_case_statement(Context& context,
 }
 
 /**
- * @brief Construct ita instructions from a switch statement
+ * @brief Build the instructions of a switch statement
+ *
+ *  Example:
+ *
+ *    switch (x) {
+ *      case 1:
+ *        y = 3;
+ *        break;
+ *      case 2:
+ *        y = 4;
+ *        break;
+ *    }
+ *
+ *  Becomes:
+ *
+ *    _t24 = CMP x;
+ *    JMP_E _t24 (1:int:4) _L26;
+ *    JMP_E _t24 (2:int:4) _L28;
+ *  _L27:
+ *  _L25:
+ *    ...
+ *  _L26:
+ *    y = (3:int:4);
+ *    GOTO _L25;
+ *  _L28:
+ *    y = (4:int:4);
+ *    GOTO _L27;
  */
 Branch_Instructions build_from_switch_statement(Context& context,
     Node const& node)
@@ -239,7 +285,7 @@ Branch_Instructions build_from_switch_statement(Context& context,
 }
 
 /**
- * @brief Construct ita instructions from a while statement
+ * @brief Build the instructions of a while statement
  */
 Branch_Instructions build_from_while_statement(Context& context,
     Node const& node)
@@ -276,7 +322,7 @@ Branch_Instructions build_from_while_statement(Context& context,
 }
 
 /**
- * @brief Construct ita instructions from an if statement
+ * @brief Build the instructions of an if statement
  */
 Branch_Instructions build_from_if_statement(Context& context, Node const& node)
 {

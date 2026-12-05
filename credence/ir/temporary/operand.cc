@@ -29,9 +29,11 @@ namespace credence::ir::temporary {
 namespace m = matchit;
 
 /**
- * @brief
- * Construct a temporary lvalue from a recursive expression
- *  See Data_Kind in `hir.h' for details.
+ * @brief Create a temporary lvalue and its instructions from an expression
+ * operand
+ *
+ * Note: the operand is a recursive `Data_Kind` from `hir.h`, such as a
+ * pointer to a unary expression.
  */
 Temporary_Instructions instruction_temporary_from_expression_operand(
     Context& context,

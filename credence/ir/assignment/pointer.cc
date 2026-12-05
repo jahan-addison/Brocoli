@@ -33,7 +33,7 @@ namespace credence::ir::assignment {
  *     m = array[2];
  *     k = &array[2];
  */
-void from_pointer_or_vector_assignment(Context& context,
+void insert_pointer_or_vector(Context& context,
     LValue const& lvalue,
     RValue const& rvalue)
 {
@@ -104,6 +104,14 @@ void insert_pointer_or_vector_lvalue(Context& context,
  * @brief Insert pointer and address-of pointer assignments
  *
  * A pointer increment or decrement, `p++`, keeps the address it points to
+ *
+ *  Examples:
+ *
+ *    m = 5;
+ *    z = &m;
+ *
+ *    k = &m;    // k points to m
+ *    k = z;     // k is (5:int:4), the value z points to
  */
 void insert_pointer(Context& context,
     LValue const& lvalue,
@@ -146,6 +154,10 @@ void insert_pointer(Context& context,
  *
  * An assignment through a pointer, `*k = m`, sets the pointer's local to the
  * right-hand-side
+ *
+ *  Example:
+ *
+ *    *k = 6;    // k is (6:int:4)
  */
 void insert_dereference(Context& context,
     LValue const& lvalue,

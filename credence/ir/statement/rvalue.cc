@@ -20,7 +20,7 @@
 namespace credence::ir::statement {
 
 /**
- * @brief Construct a set of ita instructions from an rvalue statement
+ * @brief Build the instructions of an rvalue statement
  */
 Instructions build_from_rvalue_statement(Context& context, Node const& node)
 {

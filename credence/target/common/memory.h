@@ -25,9 +25,9 @@
 /****************************************************************************
  * Memory Utilities
  *
- * Stack alignment and the classification of IR operands during code
- * generation. The stack pointer is 16-byte aligned at each call, as the
- * System V and ARM64 PCS calling conventions require.
+ * Stack alignment, and the checks that determine the kind of an IR operand
+ * during code generation. The stack pointer is 16-byte aligned at each call, as
+ * the System V and ARM64 PCS calling conventions require.
  *
  *  Example:
  *

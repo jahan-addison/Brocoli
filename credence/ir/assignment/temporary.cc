@@ -20,11 +20,9 @@
 namespace credence::ir::assignment {
 
 /**
- * @brief Construct table entry for a temporary lvalue assignment
+ * @brief Insert table entry for a temporary lvalue assignment
  */
-void from_temporary_assignment(Context& context,
-    LValue const& lhs,
-    LValue const& rhs)
+void insert_temporary(Context& context, LValue const& lhs, LValue const& rhs)
 {
     auto& frame = context.frame;
     frame.temporary[lhs] = rhs;
@@ -45,7 +43,7 @@ void from_temporary_assignment(Context& context,
 /**
  * @brief Reassign table entry for a temporary lvalue assignment
  */
-void from_temporary_reassignment(Context& context,
+void insert_temporary_reassignment(Context& context,
     LValue const& lhs,
     LValue const& rhs)
 {
@@ -56,7 +54,7 @@ void from_temporary_reassignment(Context& context,
         locals.set_symbol_by_name(lhs, "RET");
     }
     if (context.objects.is_vector_or_pointer(rvalue, context.frame)) {
-        from_pointer_or_vector_assignment(context, lhs, rvalue);
+        insert_pointer_or_vector(context, lhs, rvalue);
         return;
     }
     if (!rvalue.empty()) {

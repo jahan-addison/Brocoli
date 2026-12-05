@@ -26,7 +26,7 @@
 namespace credence::ir::statement {
 
 /**
- * @brief Construct ita instructions from a label statement
+ * @brief Build the instructions of a label statement
  */
 Instructions build_from_label_statement(Node const& node)
 {
@@ -42,7 +42,7 @@ Instructions build_from_label_statement(Node const& node)
 }
 
 /**
- * @brief Construct a set of ita instructions from a goto statement
+ * @brief Build the instructions of a goto statement
  */
 Instructions build_from_goto_statement(Context const& context, Node const& node)
 {
@@ -63,7 +63,7 @@ Instructions build_from_goto_statement(Context const& context, Node const& node)
 }
 
 /**
- * @brief Construct a set of ita instructions from a return statement
+ * @brief Build the instructions of a return statement
  */
 Instructions build_from_return_statement(Context& context, Node const& node)
 {

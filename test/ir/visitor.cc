@@ -272,7 +272,7 @@ TEST_CASE_FIXTURE(Frame_Fixture, "from_push_ita")
     REQUIRE(frames.stack_.back() == "_p2");
 }
 
-TEST_CASE_FIXTURE(Frame_Fixture, "from_rvalue_unary_expression")
+TEST_CASE_FIXTURE(Frame_Fixture, "get_typed_rvalue_from_unary_expression")
 {
     using std::get;
     auto frames = make_frames_with_frame(make_node());
@@ -284,18 +284,24 @@ TEST_CASE_FIXTURE(Frame_Fixture, "from_rvalue_unary_expression")
     std::string test_rvalue = "~ 5";
     std::string test_pointer2 = "a";
     std::string test_pointer3 = "*b";
-    REQUIRE_NOTHROW(credence::ir::assignment::from_rvalue_unary_expression(
-        context, "c", test_rvalue, "~"));
-    auto test = credence::ir::assignment::from_rvalue_unary_expression(
-        context, "--a", test_rvalue, "--");
-    auto test2 = credence::ir::assignment::from_rvalue_unary_expression(
-        context, "a++", test_rvalue, "++");
-    auto test3 = credence::ir::assignment::from_rvalue_unary_expression(
-        context, "+a", test_rvalue, "+");
-    auto test4 = credence::ir::assignment::from_rvalue_unary_expression(
-        context, "b", test_pointer2, "&");
-    auto test5 = credence::ir::assignment::from_rvalue_unary_expression(
-        context, "a", test_pointer3, test_pointer3);
+    REQUIRE_NOTHROW(
+        credence::ir::assignment::get_typed_rvalue_from_unary_expression(
+            context, "c", test_rvalue, "~"));
+    auto test =
+        credence::ir::assignment::get_typed_rvalue_from_unary_expression(
+            context, "--a", test_rvalue, "--");
+    auto test2 =
+        credence::ir::assignment::get_typed_rvalue_from_unary_expression(
+            context, "a++", test_rvalue, "++");
+    auto test3 =
+        credence::ir::assignment::get_typed_rvalue_from_unary_expression(
+            context, "+a", test_rvalue, "+");
+    auto test4 =
+        credence::ir::assignment::get_typed_rvalue_from_unary_expression(
+            context, "b", test_pointer2, "&");
+    auto test5 =
+        credence::ir::assignment::get_typed_rvalue_from_unary_expression(
+            context, "a", test_pointer3, test_pointer3);
     REQUIRE(test.value == "5");
     REQUIRE(test2.value == "5");
     REQUIRE(test3.value == "5");
@@ -333,22 +339,23 @@ TEST_CASE_FIXTURE(Frame_Fixture, "lvalue_at_temporary_object_address")
                 "_t6", frame) == "_t4 || _t5");
 }
 
-TEST_CASE_FIXTURE(Frame_Fixture, "from_temporary_reassignment")
+TEST_CASE_FIXTURE(Frame_Fixture, "insert_temporary_reassignment")
 {
     auto frames = make_frames_with_frame(make_node());
     auto context = frames.get_assignment_context();
     auto table = frames.get_objects();
     auto& locals = frames.get_stack_frame().locals;
-    REQUIRE_NOTHROW(credence::ir::assignment::from_temporary_reassignment(
+    REQUIRE_NOTHROW(credence::ir::assignment::insert_temporary_reassignment(
         context, "_t1", "~ _t2"));
     frames.get_stack_frame().temporary["_t1"] = "100";
     frames.get_stack_frame().temporary["_t2"] = "5";
-    credence::ir::assignment::from_temporary_reassignment(context, "_t1", "50");
-    credence::ir::assignment::from_temporary_reassignment(
+    credence::ir::assignment::insert_temporary_reassignment(
+        context, "_t1", "50");
+    credence::ir::assignment::insert_temporary_reassignment(
         context, "_t2", "~ _t1");
-    credence::ir::assignment::from_temporary_reassignment(
+    credence::ir::assignment::insert_temporary_reassignment(
         context, "_t3", "_t1");
-    credence::ir::assignment::from_temporary_reassignment(
+    credence::ir::assignment::insert_temporary_reassignment(
         context, "_t4", "_t1 || _t2");
     locals = table->get_stack_frame("main").locals;
     auto test = locals.get_symbol_by_name("_t1");
@@ -359,7 +366,7 @@ TEST_CASE_FIXTURE(Frame_Fixture, "from_temporary_reassignment")
     REQUIRE(test3.value == "_t1 || _t2");
 }
 
-TEST_CASE_FIXTURE(Frame_Fixture, "from_scalar_symbol_assignment")
+TEST_CASE_FIXTURE(Frame_Fixture, "insert_scalar_symbol")
 {
     auto frames = make_frames_with_frame(make_node());
     auto context = frames.get_assignment_context();
@@ -368,16 +375,16 @@ TEST_CASE_FIXTURE(Frame_Fixture, "from_scalar_symbol_assignment")
     auto& locals = frames.get_stack_frame().locals;
     locals.table_["a"] = { "5", "int", 4UL };
     locals.table_["c"] = { "6", "int", 4UL };
-    credence::ir::assignment::from_scalar_symbol_assignment(context, "a", "c");
+    credence::ir::assignment::insert_scalar_symbol(context, "a", "c");
     REQUIRE(locals.table_["a"].value == "6");
     // a parameter has no storage in the table, so its value is a word
     frame.parameters.emplace_back("p");
-    credence::ir::assignment::from_scalar_symbol_assignment(context, "a", "p");
+    credence::ir::assignment::insert_scalar_symbol(context, "a", "p");
     REQUIRE(locals.table_["a"] ==
             credence::type::Typed_RValue{ "p", "word", sizeof(void*) });
 }
 
-TEST_CASE_FIXTURE(Frame_Fixture, "from_integral_unary_expression")
+TEST_CASE_FIXTURE(Frame_Fixture, "get_typed_rvalue_from_integral_unary")
 {
     auto frames = make_frames_with_frame(make_node());
     auto context = frames.get_assignment_context();
@@ -390,14 +397,14 @@ TEST_CASE_FIXTURE(Frame_Fixture, "from_integral_unary_expression")
     locals.set_symbol_by_name("b", expected2);
     locals.set_symbol_by_name("c", expected3);
     frames.get_stack_frame().parameters.emplace_back("p");
-    auto test =
-        credence::ir::assignment::from_integral_unary_expression(context, "a");
-    auto test2 =
-        credence::ir::assignment::from_integral_unary_expression(context, "b");
-    auto test3 =
-        credence::ir::assignment::from_integral_unary_expression(context, "c");
-    auto test4 =
-        credence::ir::assignment::from_integral_unary_expression(context, "p");
+    auto test = credence::ir::assignment::get_typed_rvalue_from_integral_unary(
+        context, "a");
+    auto test2 = credence::ir::assignment::get_typed_rvalue_from_integral_unary(
+        context, "b");
+    auto test3 = credence::ir::assignment::get_typed_rvalue_from_integral_unary(
+        context, "c");
+    auto test4 = credence::ir::assignment::get_typed_rvalue_from_integral_unary(
+        context, "p");
     REQUIRE(test == expected1);
     REQUIRE(test2 == expected2);
     REQUIRE(test3 == expected3);

@@ -23,7 +23,7 @@ namespace credence::ir::temporary {
 namespace m = matchit;
 
 /**
- * @brief Construct temporary lvalues from assignment operator
+ * @brief Insert temporary lvalues from assignment operator
  */
 void assignment_operands_to_temporary_stack(Context& context)
 {

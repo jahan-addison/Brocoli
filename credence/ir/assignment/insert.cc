@@ -21,7 +21,7 @@
 namespace credence::ir::assignment {
 
 /**
- * @brief Classify an assignment by its operands
+ * @brief Get the kind of an assignment from its operands
  *
  *  * LValues that begin with `_t` or `_p` are temporaries or parameters
  *
@@ -37,7 +37,7 @@ namespace credence::ir::assignment {
  *    k = &m;             // POINTER_OR_VECTOR
  *    x = (10:int:4);     // VALUE
  */
-Kind classify_assignment(Context& context,
+Kind get_assignment_kind(Context& context,
     LValue const& lhs,
     RValue const& rhs,
     RValue const& unary_operator)
@@ -58,27 +58,28 @@ Kind classify_assignment(Context& context,
 /**
  * @brief Insert the typed value of a MOV instruction into the current frame
  *
- * Each assignment is classified, then inserted by the handler of its kind
+ * Each assignment is determined by its operands, then inserted by the handler
+ * of its kind
  */
 void insert(Context& context, Quadruple const& instruction)
 {
     LValue lhs = std::get<1>(instruction);
     auto [rhs, unary_operator] = get_rvalue_from_mov_quadruple(instruction);
-    switch (classify_assignment(context, lhs, rhs, unary_operator)) {
+    switch (get_assignment_kind(context, lhs, rhs, unary_operator)) {
         case Kind::TEMPORARY:
-            from_temporary_assignment(context, lhs, rhs);
+            insert_temporary(context, lhs, rhs);
             break;
         case Kind::TEMPORARY_REASSIGNMENT:
-            from_temporary_reassignment(context, lhs, rhs);
+            insert_temporary_reassignment(context, lhs, rhs);
             break;
         case Kind::POINTER_OR_VECTOR:
-            from_pointer_or_vector_assignment(context, lhs, rhs);
+            insert_pointer_or_vector(context, lhs, rhs);
             break;
         case Kind::SCALAR_SYMBOL:
-            from_scalar_symbol_assignment(context, lhs, rhs);
+            insert_scalar_symbol(context, lhs, rhs);
             break;
         case Kind::VALUE:
-            from_value_assignment(context, lhs, rhs, unary_operator);
+            insert_value(context, lhs, rhs, unary_operator);
             break;
     }
 }

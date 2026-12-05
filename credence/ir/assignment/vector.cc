@@ -23,7 +23,7 @@ namespace credence::ir::assignment {
 namespace m = matchit;
 
 /**
- * @brief Insert trivial vectors, or vectors with one element
+ * @brief Insert trivial vectors, i.e. vectors with one element
  */
 void insert_trivial_vector(Context& context,
     LValue const& lvalue,

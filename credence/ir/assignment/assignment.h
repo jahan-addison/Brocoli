@@ -23,7 +23,7 @@
  * IR Assignment
  *
  * Inserts the typed value of each MOV instruction into the current frame. An
- * assignment is classified by its operands, then inserted by the handler of
+ * assignment is determined by its operands, then inserted by the handler of
  * its kind, in a file for each kind, with string, float, and double literals
  * recorded for the data section.
  *
@@ -65,7 +65,7 @@ enum class Kind : std::uint8_t
     VALUE
 };
 
-Kind classify_assignment(Context& context,
+Kind get_assignment_kind(Context& context,
     LValue const& lhs,
     RValue const& rhs,
     RValue const& unary_operator);
@@ -73,15 +73,13 @@ Kind classify_assignment(Context& context,
 void insert(Context& context, Quadruple const& instruction);
 
 // temporary
-void from_temporary_assignment(Context& context,
-    LValue const& lhs,
-    LValue const& rhs);
-void from_temporary_reassignment(Context& context,
+void insert_temporary(Context& context, LValue const& lhs, LValue const& rhs);
+void insert_temporary_reassignment(Context& context,
     LValue const& lhs,
     LValue const& rhs);
 
 // pointer
-void from_pointer_or_vector_assignment(Context& context,
+void insert_pointer_or_vector(Context& context,
     LValue const& lvalue,
     RValue const& rvalue);
 void insert_pointer_or_vector_lvalue(Context& context,
@@ -106,30 +104,27 @@ bool is_trivial_vector_assignment(Context& context,
     LValue const& rhs);
 
 // value
-void from_value_assignment(Context& context,
+void insert_value(Context& context,
     LValue const& lhs,
     RValue const& rhs,
     RValue const& unary_operator);
-void from_scalar_symbol_assignment(Context& context,
+void insert_scalar_symbol(Context& context,
     LValue const& lhs,
     LValue const& rhs);
-type::Typed_RValue from_rvalue_unary_expression(Context& context,
+type::Typed_RValue get_typed_rvalue_from_unary_expression(Context& context,
     LValue const& lvalue,
     RValue const& rvalue,
     type::RValue_Reference unary_operator);
-type::Typed_RValue from_integral_unary_expression(Context& context,
+type::Typed_RValue get_typed_rvalue_from_integral_unary(Context& context,
     RValue const& lvalue);
 
-void from_union_tag_assignment(Context& context,
-    LValue const& lhs,
-    LValue const& rhs);
+void insert_union_tag(Context& context, LValue const& lhs, LValue const& rhs);
 
 /**
  * @brief Check if an rvalue is one literal as a typed rvalue
  *
- * A binary expression of two literals is also in parentheses, so a literal's
- * opening parenthesis must close at its end. A parenthesis or space in a string
- * literal is part of the string.
+ * Note that a binary expression of two literals is also in parentheses, so we
+ * must be careful to match only a single literal string
  *
  *  Examples:
  *

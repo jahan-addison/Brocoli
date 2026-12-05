@@ -28,7 +28,8 @@
  * ITA Branches
  *
  * Branch state of the ITA. Each `if`, `while`, and `case` pushes the label
- * its body jumps back to, and `_L1` is reserved for the end of the function.
+ * its body will jump back to. The `_L1` label is reserved for the end of the
+ * function.
  *
  *  Example:
  *
@@ -52,7 +53,7 @@
 
 namespace credence::ir::detail {
 
-// statements with a body that resumes at a label when it ends
+// statements with a body that resumes at a label
 constexpr auto k_branch_statements = { "if", "while", "case" };
 
 /**
@@ -75,10 +76,8 @@ constexpr bool last_instruction_is_jump(Quadruple const& inst)
  * @brief Branch state during ITA construction, the label stack and the branch
  * level
  *
- * Entering a branch raises the level and pushes its label, and leaving it
- * pops its label and the label it resumes at, then lowers the level, so the
- * stack and the level move together. The root branch, `_L1`, is the end of the
- * function, under every other label
+ * Entering a branch will increment the level and push the label on a stack.
+ * The root branch `_L1` is reserved at the end of the function
  */
 class Branch
 {
@@ -100,7 +99,7 @@ class Branch
 
   public:
     /**
-     * @brief Construct the root branch label of a function, `_L1`
+     * @brief Set the root branch label of a function, `_L1`
      */
     constexpr void set_root_branch()
     {
@@ -110,7 +109,7 @@ class Branch
     }
 
     /**
-     * @brief Enter a branching statement, and get the label pushed for it
+     * @brief Enter a branching statement, and return the label
      */
     Last_Branch enter_branch()
     {
@@ -119,14 +118,12 @@ class Branch
     }
 
     /**
-     * @brief Push the label an `if` or `while` resumes at, popped when the
-     * branch is left
+     * @brief Push the label an `if` or `while` to resume
      */
     void resume_at(Quadruple const& label) { stack_.emplace(label); }
 
     /**
-     * @brief Leave a branching statement, and pop its label and the label it
-     * resumes at
+     * @brief Leave a branching statement, and the label to continue
      */
     void leave_branch()
     {
@@ -136,7 +133,7 @@ class Branch
     }
 
     /**
-     * @brief Enter a switch, with the label it resumes at
+     * @brief Enter a switch with its label
      */
     void enter_switch(Last_Branch const& tail) { stack_.emplace(tail); }
 
@@ -166,7 +163,7 @@ class Branch
     }
 
     /**
-     * @brief Check the branch is back at the function's level
+     * @brief Check if the branch is back at the function's level
      */
     constexpr void teardown() { credence_assert_equal(level_, 1); }
 
@@ -195,7 +192,7 @@ class Branch
 
   private:
     /**
-     * @brief Raise the branch level, and push a new label for the branch
+     * @brief Increment the branch level, and push a new label for the branch
      */
     void increment_branch_level()
     {
@@ -204,7 +201,7 @@ class Branch
     }
 
     /**
-     * @brief Lower the branch level, and pop the branch's label
+     * @brief Decrement the branch level, and pop the branch's label
      */
     void decrement_branch_level()
     {

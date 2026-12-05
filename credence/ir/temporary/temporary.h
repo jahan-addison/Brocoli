@@ -185,47 +185,6 @@ struct Context
     Instructions instructions{};
 };
 
-/**
- * @brief
- * Binary and Unary operators and temporary stack to instructions
- *
- * Consider the expression `(x > 1 || x < 1)`
- *
- * In order to express this in a set of 3 or 4 expressions, we create the
- * following temporaries:
- *
- * clang-format off
- *
- *  _t1 = x > 1
- *  _t2 = x < 1
- *  _t3 = _t1 || _t2
- *
- * clang-format on
- *
- * The binary operation temporary is "_t3", which we return.
- *
- * We must also keep note of evaluated expressions, i.e wrapped in
- * parenthesis:
- *
- * `(5 + 5) * (6 * 6)`
- *
- * Becomes:
- *
- * clang-format off
- *
- * _t1 = (5:int:4) + (5:int:4);
- * _t2 = (6:int:4) + (6:int:4);
- * _t3 = _t1 * _t2;
- *
- * clang-format on
- *
- * If an operand is a sub-expression with temporaries on the stack, we pop
- * them, and the last temporary is the operand of the next instruction.
- *
- * I.e., the sub-expressions `x > 1` and `x < 1` were popped off the
- * temporary stack, which were assigned _t1 and _t2, and used in _t3
- * for the final binary expression.
- */
 // binary
 void binary_operands_to_temporary_stack(Context& context, Operator op);
 void binary_operands_balanced_temporary_stack(Context& context, Operator op);
@@ -243,9 +202,8 @@ void unary_operand_to_temporary_stack(Context& context, Operator op);
 void assignment_operands_to_temporary_stack(Context& context);
 
 // call
-void from_call_operands_to_temporary_instructions(Context& context,
-    util::AST_Node const& details);
-void from_push_operands_to_temporary_instructions(Context& context);
+void insert_call_operands(Context& context, util::AST_Node const& details);
+void insert_push_operands(Context& context);
 
 // operand
 Temporary_Instructions instruction_temporary_from_expression_operand(

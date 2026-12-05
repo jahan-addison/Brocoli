@@ -34,8 +34,7 @@ namespace m = matchit;
 using Node = util::AST_Node;
 
 /**
- * @brief Construct a set of ita instructions from a program's definitions and
- * declarations
+ * @brief Build the instructions of a program's definitions and declarations
  *
  *  The definitions are the left-hand-side of the program node, and the
  *  declarations are its right-hand-side.
@@ -97,7 +96,7 @@ Instructions build_from_definitions(ITA_Context& context, Node const& node)
 }
 
 /**
- * @brief Construct a set of ita instructions from a function definition
+ * @brief Build the instructions of a function definition
  */
 Instructions build_from_function_definition(ITA_Context& context,
     Node const& node)
@@ -170,7 +169,7 @@ Instructions build_from_function_definition(ITA_Context& context,
 }
 
 /**
- * @brief Construct ita instructions from a vector definition
+ * @brief Build the global vector of a vector definition
  */
 void build_from_vector_definition(ITA_Context& context, Node const& node)
 {
@@ -184,7 +183,7 @@ void build_from_vector_definition(ITA_Context& context, Node const& node)
 }
 
 /**
- * @brief Construct ita instructions from a union definition
+ * @brief Build the global union and its tags from a union definition
  */
 void build_from_union_definition(ITA_Context& context, Node const& node)
 {

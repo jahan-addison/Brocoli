@@ -25,13 +25,13 @@ namespace credence::ir::assignment {
 namespace m = matchit;
 
 /**
- * @brief Insert the typed value of an assignment that isn't to a temporary,
+ * @brief Insert the typed value of an assignment that isn't a temporary,
  * a pointer, or a vector
  *
- * A unary or binary expression is typed from its operands, and anything else
+ * A unary or binary expression is typed from its operands, anything else
  * is a typed rvalue
  */
-void from_value_assignment(Context& context,
+void insert_value(Context& context,
     LValue const& lhs,
     RValue const& rhs,
     RValue const& unary_operator)
@@ -39,7 +39,7 @@ void from_value_assignment(Context& context,
     type::Typed_RValue rvalue_symbol = type::NULL_RVALUE_LITERAL;
 
     if (type::is_unary_expression(rhs))
-        rvalue_symbol = from_rvalue_unary_expression(
+        rvalue_symbol = get_typed_rvalue_from_unary_expression(
             context, lhs, rhs, type::get_unary_operator(rhs));
 
     if (type::is_binary_expression(rhs))
@@ -49,8 +49,8 @@ void from_value_assignment(Context& context,
         rvalue_symbol = type::get_typed_rvalue_from_string(rhs);
     if (rvalue_symbol == type::NULL_RVALUE_LITERAL and
         type::is_unary_expression(unary_operator))
-        rvalue_symbol =
-            from_rvalue_unary_expression(context, lhs, rhs, unary_operator);
+        rvalue_symbol = get_typed_rvalue_from_unary_expression(
+            context, lhs, rhs, unary_operator);
 
     credence_assert(rvalue_symbol != type::NULL_RVALUE_LITERAL);
 
@@ -64,7 +64,7 @@ void from_value_assignment(Context& context,
  *
  * A parameter has no storage in the table, so its value is a word
  */
-void from_scalar_symbol_assignment(Context& context,
+void insert_scalar_symbol(Context& context,
     LValue const& lhs,
     LValue const& rhs)
 {
@@ -78,9 +78,18 @@ void from_scalar_symbol_assignment(Context& context,
 }
 
 /**
- * @brief Parse the unary rvalue types into their operator and lvalue
+ * @brief Get the typed rvalue of a unary expression from its lvalue in the
+ * current frame
+ *
+ *  Examples:
+ *
+ *    a = 5;
+ *
+ *    --a    // (5:int:4)
+ *    a++    // (5:int:4)
+ *    +a     // (5:int:4)
  */
-type::Typed_RValue from_rvalue_unary_expression(Context& context,
+type::Typed_RValue get_typed_rvalue_from_unary_expression(Context& context,
     LValue const& lvalue,
     RValue const& rvalue,
     std::string_view unary_operator)
@@ -90,7 +99,7 @@ type::Typed_RValue from_rvalue_unary_expression(Context& context,
     return m::match(unary_operator)(
         m::pattern | "*" =
             [&] {
-                from_pointer_or_vector_assignment(context, lvalue, rvalue);
+                insert_pointer_or_vector(context, lvalue, rvalue);
                 return type::Typed_RValue{ rvalue, "word", sizeof(void*) };
             },
         m::pattern | "&" =
@@ -99,29 +108,38 @@ type::Typed_RValue from_rvalue_unary_expression(Context& context,
                 return type::Typed_RValue{ lvalue, "word", sizeof(void*) };
             },
         m::pattern | "+" =
-            [&] { return from_integral_unary_expression(context, lvalue); },
+            [&] {
+                return get_typed_rvalue_from_integral_unary(context, lvalue);
+            },
 
         m::pattern | "-" =
-            [&] { return from_integral_unary_expression(context, lvalue); },
+            [&] {
+                return get_typed_rvalue_from_integral_unary(context, lvalue);
+            },
 
         m::pattern | "++" =
-            [&] { return from_integral_unary_expression(context, lvalue); },
+            [&] {
+                return get_typed_rvalue_from_integral_unary(context, lvalue);
+            },
 
         m::pattern | "--" =
-            [&] { return from_integral_unary_expression(context, lvalue); },
+            [&] {
+                return get_typed_rvalue_from_integral_unary(context, lvalue);
+            },
 
         m::pattern | "~" =
-            [&] { return from_integral_unary_expression(context, lvalue); },
+            [&] {
+                return get_typed_rvalue_from_integral_unary(context, lvalue);
+            },
 
         m::pattern | m::_ = [&] { return locals.get_symbol_by_name(lvalue); });
 }
 
 /**
- * @brief
- * Parse numeric ITA unary expressions, where the rvalue may
- * be from the temporary stack or the local frame stack
+ * @brief Get the typed rvalue of a numeric unary expression, from a
+ * temporary, a parameter, or a local
  */
-type::Typed_RValue from_integral_unary_expression(Context& context,
+type::Typed_RValue get_typed_rvalue_from_integral_unary(Context& context,
     RValue const& lvalue)
 {
     auto& frame = context.frame;

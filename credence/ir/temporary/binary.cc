@@ -29,45 +29,27 @@ namespace credence::ir::temporary {
 namespace m = matchit;
 
 /**
- * @brief
- * Binary operators and temporary stack to instructions
+ * @brief Insert the temporary of a binary operator from the operand and
+ * temporary stacks
  *
- * Consider the expression `(x > 1 || x < 1)`
+ * A sub-expression leaves its temporary on the temporary stack, and the
+ * operator pops it as an operand, such as `_t2` and `_t3` in `_t4`.
  *
- * In order to express this in a set of 3 or 4 expressions, we create the
- * temporaries:
+ *  Examples:
  *
- * clang-format off
+ *    y = (x > 1 || x < 1);
+ *    y = (5 + 5) * (6 * 6);
  *
- *  _t1 = x > 1
- *  _t2 = x < 1
- *  _t3 = _t1 || _t2
+ *  Becomes:
  *
- * clang-format on
- *
- * The binary temporary is "_t3", which we return.
- *
- * We must also keep note of evaluated expressions, i.e wrapped in
- * parenthesis:
- *
- * `(5 + 5) * (6 * 6)`
- *
- * Becomes:
- *
- * clang-format off
- *
- * _t1 = (5:int:4) + (5:int:4);
- * _t2 = (6:int:4) + (6:int:4);
- * _t3 = _t1 * _t2;
- *
- * clang-format on
- *
- * If an operand is a sub-expression with temporaries on the stack, we pop
- * them, and the last temporary is the operand of the next instruction.
- *
- * I.e., the sub-expressions `x > 1` and `x < 1` were popped off the
- * temporary stack, which were assigned _t1 and _t2, and used in _t3
- * for the final binary expression.
+ *    _t2 = x > (1:int:4);
+ *    _t3 = x < (1:int:4);
+ *    _t4 = _t2 || _t3;
+ *    y = _t4;
+ *    _t5 = (5:int:4) + (5:int:4);
+ *    _t6 = (6:int:4) * (6:int:4);
+ *    _t7 = _t5 * _t6;
+ *    y = _t7;
  */
 void binary_operands_to_temporary_stack(Context& context, Operator op)
 {
@@ -128,6 +110,16 @@ void binary_operands_to_temporary_stack(Context& context, Operator op)
 
 /**
  * @brief Pop one operand and one temporary into an instruction tuple
+ *
+ *  Example:
+ *
+ *    z = -x + y;
+ *
+ *  Becomes:
+ *
+ *    _t2 = - x;
+ *    _t3 = _t2;
+ *    z = _t3 + y;
  */
 void binary_operands_balanced_temporary_stack(Context& context,
     language::type::Operator op)
@@ -163,9 +155,12 @@ void binary_operands_balanced_temporary_stack(Context& context,
 }
 
 /**
- * @brief
- * There is only one operand on the stack, and no temporaries,
- * so use the lvalue from the last instruction for the LHS.
+ * @brief Insert the temporary of a binary operator with one operand and no
+ * temporaries on the stacks
+ *
+ * Note: the right-hand-side is the lvalue of the last instruction, and the
+ * left-hand-side is the lvalue of the `MOV` before it, or the operand when
+ * there is only one instruction.
  */
 void binary_operands_unbalanced_temporary_stack(Context& context,
     language::type::Operator op)
@@ -214,6 +209,16 @@ void binary_operands_unbalanced_temporary_stack(Context& context,
 
 /**
  * @brief Pop two operands from the operand stack into an instruction tuple
+ *
+ *  Example:
+ *
+ *    z = x * y + 3;
+ *
+ *  Becomes:
+ *
+ *    _t2 = x * y;
+ *    _t3 = _t2 + (3:int:4);
+ *    z = _t3;
  */
 void binary_operands_from_operand_stack(Context& context,
     language::type::Operator op,
