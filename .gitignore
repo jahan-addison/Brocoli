@@ -16,3 +16,5 @@ CMakeCache.txt
 
 # notes on the work left, kept between sessions
 todo.md
+# the reasoning behind design decisions, for me
+decisions.md
