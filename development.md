@@ -114,7 +114,7 @@ pointer
 
 The `hir` target runs semantic analysis and not the IR, so it prints a program the IR does not lower yet.
 
-## Terms
+## Vocabulary
 
 * **Pass** - one walk over the program, which reads one representation and produces the next
 * **Lowering** - a pass to a simpler representation, closer to the machine, such as an expression into the HIR, or the AST into the IR
