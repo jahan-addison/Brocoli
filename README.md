@@ -243,18 +243,6 @@ flowchart LR
     style G fill:#2d2d2d,stroke:#888,color:#fff
 ```
 
-### Passes
-
-| Pass | Reads | Produces |
-| --- | --- | --- |
-| [Lexer](/credence/language/lexer.re) | Source | Tokens |
-| [Parser](/credence/language/parser.h) | Tokens | AST |
-| [`Symbol_Builder`](/credence/language/symbol_builder.h) | AST | Symbols |
-| [`hir::Analyzer`](/credence/language/hir/analyzer.h) | AST, symbols | [Object table](/credence/object/README.md) |
-| [ITA](/credence/ir/ita.h) | AST, symbols | IR |
-| [`ir::Frame_Visitor`](/credence/ir/visitor.h) | IR, object table | The frame of each function |
-| Backends | IR, object table | Assembly |
-
 ### Targets
 
 The generated machine code is compliant with the Application Binary Interface (ABI) for System V, and the ARM64 Procedure Call Standard (PCS).
